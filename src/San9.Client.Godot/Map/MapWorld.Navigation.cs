@@ -38,6 +38,7 @@ public partial class MapWorld
         _keyboardScroll.Cancel();
         _pointer = new(-1, -1);
         _mapDrag.Cancel();
+        _mapTouch.Cancel();
         _selectionGesture.Cancel(); _selectionRightCancel = false;
         _edgeScroll.ReleaseLeft();
         _edgeCursor.Show(default, false);
@@ -45,6 +46,12 @@ public partial class MapWorld
 
     public override void _Input(InputEvent input)
     {
+        if (input is InputEventScreenTouch touch && !touch.Pressed && HandleTouchRelease(touch))
+        {
+            GetViewport().SetInputAsHandled();
+            return;
+        }
+        if (IsEmulatedTouchMouse(input)) return;
         // Releases must reach the gesture even when a GUI control consumes the event later.
         if (input is InputEventKey { Pressed: false } key) _keyboardScroll.Release(key.PhysicalKeycode);
         if (!KeyboardInputAvailable) _keyboardScroll.Cancel();

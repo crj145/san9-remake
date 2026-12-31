@@ -110,6 +110,16 @@ public sealed class ClientOptionsTests
     }
 
     [Fact]
+    public void MobileAtlasIsIndependentOfPackagesAndVerification()
+    {
+        Assert.True(ClientOptions.Parse(["--mobile-atlas"], Environment.CurrentDirectory).MobileAtlas);
+        Assert.Throws<ArgumentException>(() => ClientOptions.Parse(
+            ["--mobile-atlas", "--content-package", "package"], Environment.CurrentDirectory));
+        Assert.Throws<ArgumentException>(() => ClientOptions.Parse(
+            ["--mobile-atlas", "--map-smoke"], Environment.CurrentDirectory));
+    }
+
+    [Fact]
     public void InterfaceVerificationDoesNotImplicitlyRunMapChecks()
     {
         var ui = ClientOptions.Parse(["--ui-smoke", "--map-quit"], Environment.CurrentDirectory);

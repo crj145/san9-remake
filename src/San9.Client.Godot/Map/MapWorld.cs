@@ -127,7 +127,7 @@ public partial class MapWorld : Node2D
     }
     private void OnViewportResized()
     {
-        _mapDrag.Cancel(); _edgeScroll.CancelGesture(); HoverObject(null);
+        _mapDrag.Cancel(); _mapTouch.Cancel(); _selectionGesture.Cancel(); _edgeScroll.CancelGesture(); HoverObject(null);
         _camera.ForceUpdateScroll();
         RequestDisplay();
         ViewportPresentationChanged?.Invoke();
@@ -194,6 +194,7 @@ public partial class MapWorld : Node2D
 
     public override void _Process(double delta)
     {
+        TickTouch();
         if (_display is not null)
         {
             _display.ConstructionPointer = SitePicked is not null && NavigationAvailable && IsInputBlocked?.Invoke(_pointer) != true
@@ -210,7 +211,7 @@ public partial class MapWorld : Node2D
         }
         if (_selectionGesture.Start is not null && (!NavigationAvailable || TargetPicked is not null ||
             CanIssueOrders?.Invoke() == false || Input.IsMouseButtonPressed(MouseButton.Middle) ||
-            !Input.IsMouseButtonPressed(MouseButton.Left))) _selectionGesture.Cancel();
+            (!Input.IsMouseButtonPressed(MouseButton.Left) && !_mapTouch.IsPressed))) _selectionGesture.Cancel();
         _animationMilliseconds += delta * 1000;
         _unitPositionClock.Advance(delta, Day);
         long start = Stopwatch.GetTimestamp();
@@ -314,7 +315,8 @@ public partial class MapWorld : Node2D
     }
     private IReadOnlyList<MapObjectTarget> ObjectsAtViewport(Vector2 point) =>
         CanPickAt(point) ? _display?.ObjectsAt(ViewportToWorld(point)) ?? [] : [];
-    private bool CanPickAt(Vector2 point) => HasCompleteView && !IsLoading && PresentedViewportBounds.HasPoint(point);
+    private bool CanPickAt(Vector2 point) => HasCompleteView && !IsLoading &&
+        PresentedViewportBounds.HasPoint(point) && MobileSafeArea.ViewportSafeRect(GetWindow(), ViewportSize).HasPoint(point);
     private MapObjectTarget? ObjectAt(Vector2 point) => _display?.ObjectAt(point);
     private IEnumerable<string> HoverFlagAssets(int color, int glyph)
     {
@@ -372,6 +374,8 @@ public partial class MapWorld : Node2D
     public override void _UnhandledInput(InputEvent input)
     {
         if (_map is null) return;
+        if (HandleTouchPressOrMove(input)) return;
+        if (IsEmulatedTouchMouse(input)) return;
         if (HandleNavigationKey(input)) return;
         if (input is InputEventMouseButton button)
         {
@@ -411,13 +415,7 @@ public partial class MapWorld : Node2D
             else if (button.Pressed && button.ButtonIndex == MouseButton.Right)
             {
                 _mapDrag.Cancel();
-                if (ObjectsAtViewport(button.Position) is { Count: > 0 } hits)
-                    PickObject(button.Position, hits, ContextAllowed, () => TargetPicked is null, target =>
-                    {
-                        if (target.IsUnit) UnitContextRequested?.Invoke(target.Id, button.Position);
-                        else BuildingContextRequested?.Invoke(target.Id, button.Position);
-                    });
-                else EmptyContextRequested?.Invoke(button.Position);
+                RequestContextAt(button.Position);
                 GetViewport().SetInputAsHandled();
             }
             else if (button.Pressed && button.ButtonIndex is MouseButton.WheelUp or MouseButton.WheelDown)
@@ -442,6 +440,17 @@ public partial class MapWorld : Node2D
             if (movement != default) MoveWorld(-movement.X / RequestedZoom, -movement.Y / RequestedZoom);
             GetViewport().SetInputAsHandled();
         }
+    }
+
+    private void RequestContextAt(Vector2 point)
+    {
+        if (ObjectsAtViewport(point) is { Count: > 0 } hits)
+            PickObject(point, hits, ContextAllowed, () => TargetPicked is null, target =>
+            {
+                if (target.IsUnit) UnitContextRequested?.Invoke(target.Id, point);
+                else BuildingContextRequested?.Invoke(target.Id, point);
+            });
+        else EmptyContextRequested?.Invoke(point);
     }
     public override void _ExitTree()
     {

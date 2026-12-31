@@ -20,7 +20,7 @@ public partial class FunctionsMenuView : HudDropdown
     public Action ReturnToOpening { get; init; } = null!;
     public Action<WorldEditorKind> OpenEditor { get; init; } = null!;
     public Func<WorldEditorKind, bool> CanEdit { get; init; } = null!;
-    protected override Vector2 MenuSize => new(120, 320);
+    protected override Vector2 MenuSize => MobileUi.Size(new(120, 320));
     protected override bool AlignRight => true;
     public override void _Ready()
     {
@@ -51,7 +51,8 @@ public partial class FunctionsMenuView : HudDropdown
             var button = new InformationMenuButton { Title = entries[i].Title, Textures = Textures,
                 HintText = entries[i].Role == "companion" ? "设置辅助功能、势力、成长与战斗规则。快捷键：Tab。" :
                     Texts.ResolveRich(StrategyHintText.Key($"functions-{entries[i].Role}")),
-                Position = new(16, 16 + i * 24), Size = new(88, 24), Disabled = action is null };
+                Position = MobileUi.Size(new(16, 16 + i * 24)), Size = MobileUi.Size(new(88, 24)),
+                Disabled = action is null };
             if (action is not null) button.Pressed += action;
             AddChild(button);
         }

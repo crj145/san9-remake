@@ -49,20 +49,20 @@ public static class GameTextStyles
 {
     private static readonly Color White = new("f0f0f0");
     private static GameTextStyle Outlined(int size, Color foreground, string edge = "000000") =>
-        new(size, foreground, GameTextEffect.Outline, new Color(edge));
+        new(MobileUi.Font(size), foreground, GameTextEffect.Outline, new Color(edge));
     private static GameTextStyle Plain(int size, Color foreground) =>
-        new(size, foreground, GameTextEffect.None, Colors.Transparent);
+        new(MobileUi.Font(size), foreground, GameTextEffect.None, Colors.Transparent);
 
     public static GameTextStyle For(GameTextRole role) => role switch
     {
         GameTextRole.Building => Outlined(16, White),
         GameTextRole.Message => new(16, White, GameTextEffect.Shadow, Colors.Black),
-        GameTextRole.Spring => Outlined(16, White, "770000"),
-        GameTextRole.Compass => Outlined(16, new Color("988058")),
+        GameTextRole.Spring => new(16, White, GameTextEffect.Outline, new Color("770000")),
+        GameTextRole.Compass => new(16, new Color("988058"), GameTextEffect.Outline, new Color("000000")),
         GameTextRole.Header => Plain(24, White),
         GameTextRole.Resource => Plain(16, White),
-        GameTextRole.Region => Outlined(16, new Color("f8f8b0"), "005028"),
-        GameTextRole.Roster => Plain(16, White),
+        GameTextRole.Region => new(16, new Color("f8f8b0"), GameTextEffect.Outline, new Color("005028")),
+        GameTextRole.Roster => new(16, White, GameTextEffect.None, Colors.Transparent),
         GameTextRole.HelpBody or GameTextRole.DetailBody => Outlined(16, White),
         GameTextRole.DialogTitle => Plain(18, Colors.White),
         _ => throw new ArgumentOutOfRangeException(nameof(role))

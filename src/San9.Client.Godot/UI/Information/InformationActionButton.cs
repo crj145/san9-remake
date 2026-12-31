@@ -36,7 +36,7 @@ public partial class InformationActionButton : BaseButton
         bool highlighted = IsHovered() || HasFocus() || pressed;
         Modulate = Disabled ? new Color("888888") : Colors.White;
         _text.Apply(_label, GameTextStyles.Button(TextRole, highlighted, ButtonPressed || pressed, Disabled)
-            with { FontSize = FontSize ?? (MapToggle ? 16 : 24) });
+            with { FontSize = MobileUi.Font(FontSize ?? (MapToggle ? 16 : 24)) });
         // The 48-pixel action artwork has a visible face at y=2..42; its bottom padding is asymmetric.
         var bounds = MapToggle ? new Rect2(Vector2.Zero, Size)
             : new Rect2(new Vector2(0,2*Size.Y/48),new Vector2(Size.X,40*Size.Y/48));

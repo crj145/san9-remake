@@ -171,7 +171,7 @@ public partial class StrategyHud : Control
         _small.ToggleMode = true;
         _advanceButton = AddButton("进行", "button-advance", new(943, 664), new(60, 60), true, RequestAdvance, parent: _sidebarMotion);
         _minimap = new StrategyMinimap { World = World, Session = Session, Skin = Skin, Textures = _textures, Position = new(643, 31), Size = new(320, 160) };
-        _topRight.AddChild(_minimap);
+        _topRight.AddChild(_minimap); _topRight.MoveChild(_minimap, 0);
         foreach (var (text, x, y) in new[] { ("东", 880, 154), ("西", 710, 52), ("南", 710, 154), ("北", 880, 52) })
             _text.ApplyAtGlyphCell(LabelAt(text, new(x, y), new(16, 16), 16, parent: _topRight),
                 GameTextStyles.For(GameTextRole.Compass), new(x, y));
@@ -185,6 +185,13 @@ public partial class StrategyHud : Control
             ContextRequested = ShowContextMenu
         };
         _sidebarMotion.AddChild(_rosterList);
+        if (MobileUi.Enabled)
+        {
+            float rosterWidth = 116 * MobileUi.TouchScale;
+            float facilityLeft = MobileUi.AnchoredPosition(new Vector2(899, 268), right: true, bottom: false).X;
+            _rosterList.Position = new(facilityLeft - MobileUi.Pixels(8) - rosterWidth, 236);
+            _rosterList.Scale = Vector2.One * MobileUi.TouchScale;
+        }
         _rosterList.Refresh(Scenario);
         SelectRosterPage(Preferences.Current.RosterPage);
         _overviewPanel = new StrategyOverviewPanel
@@ -311,13 +318,20 @@ public partial class StrategyHud : Control
         return label;
     }
 
+    private Vector2 ButtonPosition(Vector2 position, Control? parent)
+    {
+        bool right = parent == _topRight || parent == _sidebarMotion || parent == _bottomRight;
+        bool bottom = parent == _bottomRight || parent == _sidebarMotion && position.Y > MobileUi.DesignHeight / 2;
+        return MobileUi.AnchoredPosition(position, right, bottom);
+    }
+
     private TextureButton AddButton(string title, string asset, Vector2 position, Vector2 size, bool enabled, Action? action = null, Control? parent = null)
     {
         var button = new StrategyButton
         {
             Title = title,
-            Position = position,
-            Size = size,
+            Position = ButtonPosition(position, parent),
+            Size = MobileUi.Size(size),
             IgnoreTextureSize = true,
             Territory = asset == "button-territory",
             TextRole = asset switch

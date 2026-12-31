@@ -73,6 +73,32 @@ public partial class Main : Node
             var options = ClientOptions.Parse(OS.GetCmdlineUserArgs(), _directories.ContentRoot, exported);
             _options = options;
             _directories = _directories.ApplyOverrides(options);
+            if (OS.GetName() == "Android" && !options.MobileAtlas && options.PackageRoot is null &&
+                AndroidContentBootstrap.NeedsInstall(_directories.ContentRoot))
+            {
+                bool updating = File.Exists(Path.Combine(_directories.ContentRoot, "catalog.json"));
+                var status = new Label
+                {
+                    Text = updating
+                        ? "检测到需要升级的完整游戏内容。请选择包含声音与影片的新内容 ZIP。"
+                        : "完整回合游戏尚未准备。请选择包含 catalog.json 的完整内容 ZIP。",
+                    HorizontalAlignment = HorizontalAlignment.Center,
+                    VerticalAlignment = VerticalAlignment.Center,
+                    AutowrapMode = TextServer.AutowrapMode.WordSmart,
+                };
+                status.SetAnchorsAndOffsetsPreset(Control.LayoutPreset.FullRect);
+                ui.AddChild(status);
+                try
+                {
+                    string? archive = await AndroidContentBootstrap.PickArchiveAsync(this, token);
+                    if (archive is not null)
+                    {
+                        await AndroidContentBootstrap.InstallAsync(archive, _directories.ContentRoot,
+                            () => NextFrame(GetTree(), token), message => status.Text = message, token);
+                    }
+                }
+                finally { status.QueueFree(); }
+            }
             _profile = new(new(DataPaths.Profile));
             try { _profile.Load(); }
             catch (Exception error) { GD.PushWarning($"玩家档案读取失败：{error.Message}"); }
@@ -88,15 +114,31 @@ public partial class Main : Node
             catch (Exception error) when (error is IOException or UnauthorizedAccessException or System.Text.Json.JsonException or
                 System.Text.DecoderFallbackException or InvalidDataException)
             { GD.PushWarning($"用户设置读取失败，已使用默认值：{error.Message}"); }
+            AddChild(new UiClickSounds
+            {
+                Name = "UiClickSounds",
+                ContentRoot = _directories.ContentRoot,
+                SoundEnabled = () => _settings.Current.SoundEnabled
+            });
             _windowDisplay = new(GetWindow());
             var arguments = OS.GetCmdlineArgs().TakeWhile(argument => argument != "--").ToArray();
-            _rememberWindow = DisplayServer.GetName() != "headless" && !GetWindow().IsEmbedded() &&
+            string displayServer = DisplayServer.GetName();
+            _rememberWindow = displayServer != "headless" && displayServer != "Android" &&
+                displayServer != "iOS" && displayServer != "Web" && !GetWindow().IsEmbedded() &&
                 !arguments.Any(argument => argument is "--resolution" or "--position" or "--fullscreen" or "-f" or
                     "--maximized" or "-m" or "--windowed" or "-w" or "--embedded" or "--wid");
             if (_rememberWindow)
             {
                 if (preferences.Window is { } placement) _windowDisplay.Restore(placement);
                 _windowDisplay.ApplyFullscreen(_settings.Current.FullscreenEnabled);
+            }
+            if (options.MobileAtlas || (OS.GetName() == "Android" && options.PackageRoot is null &&
+                !File.Exists(Path.Combine(options.ContentRoot, "catalog.json"))))
+            {
+                GetWindow().Title = "San9R · 离线图鉴";
+                GD.Print($"MOBILE_ATLAS_START content_root={options.ContentRoot}");
+                ui.AddChild(new MobileAtlasApp { Name = "MobileAtlas", ContentRoot = options.ContentRoot });
+                return;
             }
             if (options.ShowStartupNotices && DisplayServer.GetName() != "headless")
             {
@@ -502,6 +544,7 @@ public partial class Main : Node
                 LoadGame = document => LoadGame(document, transition: false)
             };
             ui.AddChild(sessions);
+            ui.AddChild(new MapTouchControls { Name = "MapTouchControls", World = world });
             var initialPlace = session.View.PlayerRulerServicePlace;
             var initialCell = options.ResolveMapCenter(content.Map.Width, content.Map.Height, initialPlace is null ? null : new(initialPlace.X, initialPlace.Y));
             var center = MapGeometry.Center(initialCell.X, initialCell.Y, content.Map.Height);

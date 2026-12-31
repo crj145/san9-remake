@@ -11,7 +11,7 @@ public partial class InformationMenuView : HudDropdown, IInformationPage
     public Action<InformationCategory> Open { get; init; } = null!;
     public Action Back { get; init; } = null!;
     private static IReadOnlyList<InformationCategory> Categories => InformationQuery.MenuCategories;
-    protected override Vector2 MenuSize => new(104, 32 + Categories.Count * 24);
+    protected override Vector2 MenuSize => MobileUi.Size(new(104, 32 + Categories.Count * 24));
     public InformationMenuButton? HoverButton => GetChildren().OfType<InformationMenuButton>().FirstOrDefault(b => b.IsHovered());
     public override void _Ready()
     {
@@ -23,7 +23,7 @@ public partial class InformationMenuView : HudDropdown, IInformationPage
             {
                 Title = InformationQuery.MenuTitle(category),
                 HintText = Query.MenuHint(category),
-                Textures = Textures, Position = new(16, 16 + i * 24), Size = new(72, 24),
+                Textures = Textures, Position = MobileUi.Size(new(16, 16 + i * 24)), Size = MobileUi.Size(new(72, 24)),
                 Disabled = !Query.Available(category)
             };
             button.Pressed += () => Open(category);

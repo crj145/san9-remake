@@ -63,7 +63,7 @@ public sealed record SharedMapSites(Dictionary<int, MapSite> Sites, Dictionary<s
 
     public ScenarioDocument ResolveEdited(string text)
     {
-        using var input = JsonDocument.Parse(text, new JsonDocumentOptions { AllowDuplicateProperties = false });
+        using var input = San9.Content.Json.StrictJsonText.Parse(text);
         try { return Resolve<ScenarioDocument>(input.RootElement, includeMilitary: true, editing: true); }
         catch (JsonException error)
         {

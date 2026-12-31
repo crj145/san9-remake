@@ -12,6 +12,7 @@ config_version=5
 
 config/name="San9R"
 run/main_scene="res://Main.tscn"
+config/icon="res://assets/app-icon.svg"
 config/features=PackedStringArray("4.7", "C#")
 run/max_fps=60
 
@@ -21,6 +22,7 @@ window/size/viewport_width=1024
 window/size/viewport_height=768
 window/stretch/mode="canvas_items"
 window/stretch/aspect="expand"
+window/handheld/orientation=4
 
 [dotnet]
 

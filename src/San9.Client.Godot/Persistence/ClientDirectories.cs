@@ -6,6 +6,14 @@ public sealed record ClientDirectories(string ContentRoot, ClientDataPaths UserD
     public static ClientDirectories Resolve(bool exported, string platform, string executablePath,
         string projectDirectory, string engineUserDirectory, string documentsDirectory)
     {
+        if (exported && platform == "Android")
+        {
+            // The APK location can be empty or read-only. Keep imports separate from saves.
+            if (!Path.IsPathFullyQualified(engineUserDirectory))
+                throw new ArgumentException("Android requires an absolute user directory.", nameof(engineUserDirectory));
+            string root = Path.GetFullPath(engineUserDirectory);
+            return new(Path.Combine(root, "content"), new(Path.Combine(root, "userdata")));
+        }
         if (exported && platform == "macOS")
         {
             string root = Path.GetFullPath(Path.Combine(documentsDirectory, "San9Remake"));

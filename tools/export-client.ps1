@@ -1,6 +1,6 @@
 [CmdletBinding()]
 param(
-    [ValidateSet('windows', 'linux', 'macos')]
+    [ValidateSet('windows', 'linux', 'macos', 'android')]
     [string] $Platform = 'windows',
     [string] $GodotPath
 )
@@ -13,9 +13,12 @@ $target = @{
     windows = @{ Preset = 'Windows Desktop'; Directory = 'windows-x64'; File = 'San9R.exe'; Template = 'windows_release_x86_64.exe' }
     linux = @{ Preset = 'Linux'; Directory = 'linux-x64'; File = 'San9R.x86_64'; Template = 'linux_release.x86_64' }
     macos = @{ Preset = 'macOS'; Directory = 'macos-arm64'; File = 'San9R.zip'; Template = 'macos_release.arm64.mono.zip' }
+    android = @{ Preset = 'Android ARM64'; Directory = 'android-arm64'; File = 'San9R.apk'; Template = $null }
 }[$Platform]
 $outputRoot = Join-Path $repoRoot "local/generated/export/$($target.Directory)"
-$template = Join-Path $repoRoot "local/generated/release-tools/templates/current/$($target.Template)"
+$template = if ($target.Template) {
+    Join-Path $repoRoot "local/generated/release-tools/templates/current/$($target.Template)"
+}
 
 if (-not $GodotPath) {
     $editor = Get-Command 'Godot*_mono_win64.exe' -ErrorAction SilentlyContinue | Select-Object -First 1
@@ -23,8 +26,9 @@ if (-not $GodotPath) {
     $GodotPath = $editor.Source
 }
 $GodotPath = (Resolve-Path -LiteralPath $GodotPath).Path
-foreach ($required in @($template,
-    (Join-Path $projectRoot 'assets/LXGWWenKaiMonoGBLite-Medium.ttf'))) {
+$requiredInputs = @((Join-Path $projectRoot 'assets/LXGWWenKaiMonoGBLite-Medium.ttf'))
+if ($template) { $requiredInputs = @($template) + $requiredInputs }
+foreach ($required in $requiredInputs) {
     if (-not (Test-Path -LiteralPath $required -PathType Leaf)) { throw "Missing export input: $required" }
 }
 New-Item -ItemType Directory -Path $outputRoot -Force | Out-Null

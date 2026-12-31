@@ -27,6 +27,13 @@ public partial class MapCommandPopup : ModalView
     private Vector2 _anchor;
     private InformationMenuButton? _expandedButton;
     private string? _expandedGroupId;
+    private static int ButtonWidth => MobileUi.Enabled
+        ? (int)MathF.Ceiling(MobileUi.Pixels(CommandMenuGeometry.ButtonWidth)) : CommandMenuGeometry.ButtonWidth;
+    private static int ButtonHeight => MobileUi.Enabled
+        ? (int)MathF.Ceiling(MobileUi.Pixels(CommandMenuGeometry.ButtonHeight)) : CommandMenuGeometry.ButtonHeight;
+    private static int PrimaryWidth => MobileUi.Enabled
+        ? (int)MathF.Ceiling(MobileUi.Pixels(CommandMenuGeometry.PrimaryWidth)) : CommandMenuGeometry.PrimaryWidth;
+    private static int CapHeight => MobileUi.Enabled ? (int)MathF.Ceiling(MobileUi.Pixels(16)) : 16;
     public (Vector2 Anchor, string? GroupId) Navigation => (_anchor, _expandedGroupId);
     public string Hint => _hovered is { } entry
         ? entry.Retreat?.Hint(Texts) ?? Texts.Resolve(entry.UnavailableReasonKey ?? CommandMenuSkin.HintKey(entry.Id)) : "";
@@ -46,10 +53,11 @@ public partial class MapCommandPopup : ModalView
         Size = GetViewportRect().Size;
         _lastObstacles = Obstacles();
         if (_primary.Count == 0) return;
-        var fitted = CommandMenuGeometry.PlacePrimary(_anchor.X, _anchor.Y, _primary.Count, Size.X, Size.Y, _lastObstacles);
+        var fitted = CommandMenuGeometry.PlacePrimary(_anchor.X, _anchor.Y, _primary.Count, Size.X, Size.Y, _lastObstacles,
+            ButtonHeight, PrimaryWidth, 2 * CapHeight);
         float x = (float)fitted.X, y = (float)fitted.Y;
         _menu = new(new(x, y), new((float)fitted.Width, (float)fitted.Height));
-        var (artX, artY) = CommandMenuGeometry.Illustration(x, y, Size.X); _art = new(artX, artY);
+        var (artX, artY) = CommandMenuGeometry.Illustration(x, y, Size.X, PrimaryWidth); _art = new(artX, artY);
         _primaryMenu!.Position = _menu.Position;
         if (_expandedButton is not null) LayoutSubmenu();
         var occupied = _lastObstacles.Concat(new[] { new OverlayBounds(_menu.Position.X, _menu.Position.Y, _menu.Size.X, _menu.Size.Y) }).ToList();
@@ -62,12 +70,12 @@ public partial class MapCommandPopup : ModalView
     private void LayoutSubmenu()
     {
         var (x, y) = CommandMenuGeometry.Secondary(_expandedButton!.GlobalPosition.X - GlobalPosition.X, _expandedButton.GlobalPosition.Y - GlobalPosition.Y,
-            _secondary.Count, Size.X, Size.Y);
-        var fitted = OverlayLayout.Place(new(x, y, 68, _secondary.Count * 28), new(0, 0, Size.X, Size.Y),
+            _secondary.Count, Size.X, Size.Y, ButtonWidth, ButtonHeight);
+        var fitted = OverlayLayout.Place(new(x, y, ButtonWidth, _secondary.Count * ButtonHeight), new(0, 0, Size.X, Size.Y),
             _lastObstacles.Concat(new[] { new OverlayBounds(_menu.Position.X, _menu.Position.Y, _menu.Size.X, _menu.Size.Y) }).ToArray());
         x = (float)fitted.X; y = (float)fitted.Y;
-        _submenu = new(new(x, y), new(68, _secondary.Count * 28));
-        for (int i = 0; i < _secondary.Count; i++) _secondary[i].Button.Position = new(x, y + 28 * i);
+        _submenu = new(new(x, y), new(ButtonWidth, _secondary.Count * ButtonHeight));
+        for (int i = 0; i < _secondary.Count; i++) _secondary[i].Button.Position = new(x, y + ButtonHeight * i);
     }
 
     public void Open(IReadOnlyList<MapCommandEntry> entries, MapCommandSummary summary, Vector2 point, string? groupId = null)
@@ -90,7 +98,7 @@ public partial class MapCommandPopup : ModalView
     private InformationMenuButton AddSecondaryButton(MapCommandEntry entry, Vector2 point)
     {
         var button = new InformationMenuButton {
-            Title = CommandText.Resolve(Texts, "title." + entry.Id), Disabled = !entry.Enabled, Textures = Textures, Position = point, Size = new(68, 28),
+            Title = CommandText.Resolve(Texts, "title." + entry.Id), Disabled = !entry.Enabled, Textures = Textures, Position = point, Size = new(ButtonWidth, ButtonHeight),
             SkinPrefix = $"command-secondary-{entry.Tone.ToString().ToLowerInvariant()}"
         };
         button.Pressed += () =>
@@ -168,8 +176,9 @@ public partial class MapCommandPopup : ModalView
     {
         var font = GetThemeFont("font");
         var style = GameTextStyles.For(size == 24 ? GameTextRole.Header : GameTextRole.DetailBody);
-        float baseline = (size - font.GetHeight(size)) / 2 + font.GetAscent(size);
-        float textWidth = font.GetStringSize(value, fontSize: size).X;
+        int scaledSize = MobileUi.Font(size);
+        float baseline = (scaledSize - font.GetHeight(scaledSize)) / 2 + font.GetAscent(scaledSize);
+        float textWidth = font.GetStringSize(value, fontSize: scaledSize).X;
         float offset = alignment == HorizontalAlignment.Right ? width - textWidth : alignment == HorizontalAlignment.Center ? (width - textWidth) / 2 : 0;
         GameTextPresenter.Draw(this, font, value, point + new Vector2(offset, baseline), style);
     }

@@ -1,6 +1,7 @@
 <Project Sdk="Godot.NET.Sdk/4.7.2">
   <PropertyGroup>
     <TargetFramework>net10.0</TargetFramework>
+    <TargetFramework Condition="'$(GodotTargetPlatform)' == 'android'">net9.0</TargetFramework>
     <RootNamespace>San9.Client.Godot</RootNamespace>
     <EnableDynamicLoading>true</EnableDynamicLoading>
   </PropertyGroup>
@@ -17,6 +18,9 @@
   </ItemGroup>
   <ItemGroup>
     <PackageReference Include="Cdd.FaceDetection" Version="0.1.0-preview.4" />
+    <PackageReference Include="OpenccNetLib" Version="1.6.2" GeneratePathProperty="true" />
+    <EmbeddedResource Include="$(PkgOpenccNetLib)/contentFiles/any/any/dicts/dictionary_maxlength.zstd"
+                      LogicalName="San9.Client.Godot.Opencc.dictionary_maxlength.zstd" />
     <InternalsVisibleTo Include="San9.Client.Godot.Tests" />
     <ProjectReference Include="../San9.Application/San9.Application.csproj" />
     <ProjectReference Include="../San9.Mod.Hosting/San9.Mod.Hosting.csproj" />

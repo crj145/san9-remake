@@ -119,7 +119,7 @@ public partial class GameDialog : ModalView
     private StrategyButton Button(string kind, GameButtonTextRole role, Action action)
     {
         var frames = Enumerable.Range(0, 4).Select(frame => Textures.Get($"dialog-{kind}-{frame}", this)).ToArray();
-        var button = new StrategyButton { Frames = frames, TextRole = role, CustomMinimumSize = frames[0].GetSize() };
+        var button = new StrategyButton { Frames = frames, TextRole = role, CustomMinimumSize = MobileUi.Size(frames[0].GetSize()) };
         button.Pressed += action;
         return button;
     }

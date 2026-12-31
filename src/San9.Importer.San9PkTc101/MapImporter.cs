@@ -4,9 +4,47 @@ using San9.Importer.San9PkTc101.Scenarios;
 
 namespace San9.Importer.San9PkTc101;
 
+/// <summary>One row-major cell's zero-based land image and seasonal palette indices.</summary>
+public readonly record struct TerrainTileBinding(int ImageIndex, int PaletteIndex, int ElevationMask);
+
 public static class MapImporter
 {
-    internal static MapInstance Build(ScenarioSource scenario)
+    /// <summary>Read logical cells and building placements without claiming an executable or texture match.</summary>
+    public static MapInstance ReadScenarioMap(byte[] scenarioBytes)
+    {
+        ArgumentNullException.ThrowIfNull(scenarioBytes);
+        return Build(new ScenarioSource(scenarioBytes), "san9pk-scenario-only");
+    }
+
+    /// <summary>Resolve logical terrain only, without loading the executable or any image archives.</summary>
+    public static TerrainTileBinding[] ResolveTerrain(MapDefinition definition)
+    {
+        ArgumentNullException.ThrowIfNull(definition);
+        var squares = MapLayoutCompiler.Squares(definition);
+        var styles = MapResourceCompiler.TerrainStyles().ToDictionary(style => style.Id);
+        var result = new TerrainTileBinding[squares.Length];
+        for (int i = 0; i < squares.Length; i++)
+        {
+            var cell = squares[i];
+            if (!styles.TryGetValue(cell.Terrain, out var style) ||
+                (uint)cell.TextureVariant >= (uint)style.VariantCount)
+                throw new InvalidDataException($"Unknown terrain or variant at cell {i}.");
+            if ((uint)cell.Elevation >= (uint)style.Levels.Length ||
+                style.Levels[cell.Elevation].Elevation != cell.Elevation)
+                throw new InvalidDataException($"Unknown terrain elevation at cell {i}.");
+
+            var level = style.Levels[cell.Elevation];
+            int resource = level.Resources[cell.ElevationMask * style.VariantCount + cell.TextureVariant];
+            int palette = TerrainResourceBindings.Palette(resource)
+                ?? throw new InvalidDataException($"No palette for terrain at cell {i}.");
+            result[i] = new(resource - 10006, palette, cell.ElevationMask);
+        }
+        return result;
+    }
+
+    internal static MapInstance Build(ScenarioSource scenario) => Build(scenario, San9PkTc101Detector.SourceBuildId);
+
+    private static MapInstance Build(ScenarioSource scenario, string sourceBuild)
     {
         var header = scenario.Read(San9ScenarioArchive.ReadHeader);
         if (header.MapWidth != 200 || header.MapHeight != 200)
@@ -24,7 +62,7 @@ public static class MapImporter
         foreach (var zone in zones)
             if (zone.FixedBuildingId is int type && zone.Durability != ushort.MaxValue)
                 buildings.Add(new(50 + zone.Id, zone.X, zone.Y, type));
-        var definition = new MapDefinition(MapDefinition.CurrentSchemaVersion, San9PkTc101Detector.SourceBuildId,
+        var definition = new MapDefinition(MapDefinition.CurrentSchemaVersion, sourceBuild,
             header.MapWidth, header.MapHeight, cells, types.Select(t => new MapBuildingType(t.Id, t.MaxDurability)).ToArray())
         { BlockingDefaults = new([1, 9, 12], [12], 2) };
         definition.Validate();

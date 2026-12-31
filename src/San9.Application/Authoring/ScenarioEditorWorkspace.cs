@@ -237,6 +237,7 @@ public sealed partial class ScenarioEditorWorkspace
     public string ExportJson() => JsonSerializer.Serialize(ScenarioData(Document), ScenarioContentFiles.EditorJsonOptions);
     public void ApplyJson(string json)
     {
+        San9.Content.Json.StrictJsonText.Parse(json).Dispose();
         var document = _sites is not null ? _sites.ResolveEdited(json) : JsonSerializer.Deserialize<ScenarioDocument>(json,
             ScenarioContentFiles.EditorJsonOptions)
             ?? throw new InvalidDataException("剧本数据不能为空。");

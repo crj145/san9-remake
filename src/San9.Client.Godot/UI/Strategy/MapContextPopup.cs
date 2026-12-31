@@ -27,17 +27,20 @@ public partial class MapContextPopup : ModalView
         GetViewport().SizeChanged += Relayout;
     }
     public override void _ExitTree() => GetViewport().SizeChanged -= Relayout;
+    private static int MenuPadding => (int)MathF.Ceiling(MobileUi.Pixels(16));
+    private static int RowHeight => (int)MathF.Ceiling(MobileUi.Pixels(24));
+
     private void Relayout()
     {
         Size = GetViewportRect().Size;
         _menu.Position = new(Math.Clamp(_anchor.X - 18, 0, Math.Max(0, Size.X - _menu.Size.X)),
             Math.Clamp(_anchor.Y - 18, 0, Math.Max(0, Size.Y - 32 - _menu.Size.Y)));
-        float y = 16;
+        float y = MenuPadding;
         foreach (var (button, entry) in _primary)
         {
-            if (entry.SeparatorBefore) y += 16;
-            button.Position = _menu.Position + new Vector2(16, y);
-            y += 24;
+            if (entry.SeparatorBefore) y += MenuPadding;
+            button.Position = _menu.Position + new Vector2(MenuPadding, y);
+            y += RowHeight;
         }
         if (_expanded is not null) LayoutSubmenu();
         QueueRedraw();
@@ -47,18 +50,20 @@ public partial class MapContextPopup : ModalView
         Close();
         if (entries.Count == 0) return;
         _anchor = point;
-        _menu = new(Vector2.Zero, new(32 + buttonWidth, 32 + entries.Count * 24 + entries.Count(e => e.SeparatorBefore) * 16));
+        int scaledWidth = (int)MathF.Ceiling(MobileUi.Pixels(buttonWidth));
+        _menu = new(Vector2.Zero, new(2 * MenuPadding + scaledWidth,
+            2 * MenuPadding + entries.Count * RowHeight + entries.Count(e => e.SeparatorBefore) * MenuPadding));
         for (int i = 0; i < entries.Count; i++)
         {
             var entry = entries[i];
-            _primary.Add((AddButton(entry, buttonWidth), entry));
+            _primary.Add((AddButton(entry, scaledWidth), entry));
         }
         Relayout(); Show();
     }
     private InformationMenuButton AddButton(MapPopupEntry entry, int width, bool secondary = false)
     {
         var button = new InformationMenuButton { Title = entry.Title, HintText = entry.Hint, Textures = Textures,
-            Size = new(width, 24), Disabled = !entry.Enabled,
+            Size = new(width, RowHeight), Disabled = !entry.Enabled,
             SkinPrefix = secondary ? "shortcut-submenu" : entry.SkinPrefix };
         button.Pressed += () =>
         {
@@ -72,15 +77,16 @@ public partial class MapContextPopup : ModalView
     {
         foreach (var item in _secondary) { RemoveChild(item.Button); item.Button.QueueFree(); }
         _secondary.Clear(); _expanded = button;
-        foreach (var entry in entries) _secondary.Add((AddButton(entry, 72, true), entry));
+        foreach (var entry in entries) _secondary.Add((AddButton(entry, (int)MathF.Ceiling(MobileUi.Pixels(72)), true), entry));
         LayoutSubmenu(); QueueRedraw();
     }
     private void LayoutSubmenu()
     {
+        int width = (int)MathF.Ceiling(MobileUi.Pixels(72));
         var (x, y) = ContextMenuGeometry.Submenu(_expanded!.Position.X, _expanded.Position.Y, _expanded.Size.X,
-            72, _secondary.Count * 24, Size.X, Size.Y - 32);
-        _submenu = new(new(x, y), new(72, _secondary.Count * 24));
-        for (int i = 0; i < _secondary.Count; i++) _secondary[i].Button.Position = new(x, y + i * 24);
+            width, _secondary.Count * RowHeight, Size.X, Size.Y - 32, RowHeight);
+        _submenu = new(new(x, y), new(width, _secondary.Count * RowHeight));
+        for (int i = 0; i < _secondary.Count; i++) _secondary[i].Button.Position = new(x, y + i * RowHeight);
     }
     public void Close()
     {
@@ -112,6 +118,6 @@ public partial class MapContextPopup : ModalView
     {
         SkinPainter.InformationMenu(this, Textures, _menu);
         foreach (var (button, entry) in _primary.Where(item => item.Entry.SeparatorBefore))
-            SkinPainter.Tile(this, Textures.Get("shortcut-separator", this), new(button.Position + new Vector2(-4, -12), new(button.Size.X + 8, 8)));
+            SkinPainter.Tile(this, Textures.Get("shortcut-separator", this), new(button.Position + new Vector2(-MobileUi.Pixels(4), -MobileUi.Pixels(12)), new(button.Size.X + MobileUi.Pixels(8), MobileUi.Pixels(8))));
     }
 }

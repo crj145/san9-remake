@@ -17,9 +17,10 @@ public partial class RosterRowButton : BaseButton
 
     public override void _Ready()
     {
-        Size = new(100, 16); FocusMode = FocusModeEnum.All;
+        Vector2 rowSize = MobileUi.Enabled ? new Vector2(100, 20) : new(100, 16);
+        Size = rowSize; FocusMode = FocusModeEnum.All;
         MouseFilter = MouseFilterEnum.Stop;
-        _label = new GameRichTextLabel { Size = new(100, 16), Textures = Textures };
+        _label = new GameRichTextLabel { Size = rowSize, Textures = Textures };
         AddChild(_label);
         MouseEntered += () => { if (!Disabled) GrabFocus(); };
     }
@@ -64,10 +65,22 @@ public partial class RosterRowButton : BaseButton
 
     public override void _Draw()
     {
+        if (MobileUi.Enabled) DrawRect(new Rect2(Vector2.Zero, Size), new Color("1b222c"));
         string suffix = VisualFrame == 0 ? "" : $"-{VisualFrame}";
         var left = Textures.Get("roster-row-left" + suffix, this);
         var middle = Textures.Get("roster-row-middle" + suffix, this);
         var right = Textures.Get("roster-row-right" + suffix, this);
+        if (MobileUi.Enabled)
+        {
+            DrawTextureRect(left, new(0, 0, left.GetWidth(), Size.Y), false);
+            for (int x = 8; x < 92; x += 8)
+            {
+                int width = Math.Min(8, 92 - x);
+                DrawTextureRect(middle, new(x, 0, width, Size.Y), false);
+            }
+            DrawTextureRect(right, new(92, 0, right.GetWidth(), Size.Y), false);
+            return;
+        }
         DrawTexture(left, Vector2.Zero);
         for (int x = 8; x < 92; x += 8)
         {

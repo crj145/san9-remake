@@ -17,6 +17,29 @@ public sealed class ClientDirectoriesTests
     }
 
     [Fact]
+    public void AndroidExportUsesPrivateSiblingDirectoriesEvenWithoutAnExecutablePath()
+    {
+        var paths = ClientDirectories.Resolve(true, "Android", "", "", At("engine-user"), "");
+        Assert.Equal(At("engine-user", "content"), paths.ContentRoot);
+        Assert.Equal(At("engine-user", "userdata"), paths.UserData.Root);
+        Assert.Equal(At("engine-user", "userdata", "workspaces", "default", "saves", "quick.save.json"),
+            paths.UserData.QuickSave);
+        var installed = ClientDirectories.Resolve(true, "Android", At("install", "base.apk"),
+            At("project"), At("engine-user"), At("documents"));
+        Assert.Equal(paths.ContentRoot, installed.ContentRoot);
+        Assert.Equal(paths.UserData.Root, installed.UserData.Root);
+    }
+
+    [Theory]
+    [InlineData("")]
+    [InlineData("relative")]
+    public void AndroidExportDoesNotFallBackToWorkingDirectory(string userDirectory)
+    {
+        Assert.Throws<ArgumentException>(() =>
+            ClientDirectories.Resolve(true, "Android", At("install", "base.apk"), "", userDirectory, ""));
+    }
+
+    [Fact]
     public void MacExportUsesPlayerDocumentsIndependentlyOfAppLocation()
     {
         var paths = ClientDirectories.Resolve(true, "macOS", At("randomized", "San9.app", "Contents", "MacOS", "San9"),
@@ -33,6 +56,7 @@ public sealed class ClientDirectoriesTests
     [InlineData("Windows")]
     [InlineData("Linux")]
     [InlineData("macOS")]
+    [InlineData("Android")]
     public void EditorKeepsRepositoryContentAndGodotUserStorage(string platform)
     {
         var paths = ClientDirectories.Resolve(false, platform, At("editor"), At("repo", "src", "client"), At("engine-user"), At("documents"));

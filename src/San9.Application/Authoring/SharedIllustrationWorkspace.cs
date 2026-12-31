@@ -16,7 +16,8 @@ public sealed class SharedIllustrationWorkspace
     public bool IsLocal(string key) => Pack.Images.Any(i => Pack.PlayerKey(i) == key);
     internal bool IsPending(string key) => Pack.Images.Any(i => _pending.ContainsKey(i.Image.Path) && Pack.PlayerKey(i) == key);
     internal IEnumerable<(string Key, string Name)> Choices =>
-        Pack.Images.Reverse().Select(i => (Pack.PlayerKey(i), i.Name)).Concat(Inherited.Names.Select(p => (p.Key, p.Value)));
+        Enumerable.Reverse(Pack.Images).Select(i => (Pack.PlayerKey(i), i.Name))
+            .Concat(Inherited.Names.Select(p => (p.Key, p.Value)));
     internal Action? Changing { get; set; }
     internal sealed record Draft(SharedIllustrationPack Pack, ImmutableDictionary<string, byte[]> Pending);
     internal Draft Capture() => new(Pack, _pending);

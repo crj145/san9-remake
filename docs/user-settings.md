@@ -104,7 +104,8 @@
 
 - Windows／Linux 导出版（包括 Debug 导出）：可执行文件所在目录下的 `userdata/`，与启动工作目录无关。
 - macOS 导出版（包括 Debug 导出）：系统“文稿”目录下的 `San9Remake/userdata/`，通常为 `~/Documents/San9Remake/userdata/`；同级 `content/` 由玩家自行放入转换内容，不随程序发布。
-- 编辑器运行（包括使用编辑器二进制启动项目）、移动端及其他平台：Godot 的 `user://`，经 `ProjectSettings.GlobalizePath` 转为绝对路径。
+- Android 导出使用应用私有目录 `user://content/` 存放导入内容，`user://userdata/` 存放存档和设置。两者互相独立，不依赖 APK 路径。移动图鉴的发布代号、暂存校验和离线入口见[移动图鉴](mobile-atlas.md)。
+- 编辑器运行（包括使用编辑器二进制启动项目）及其他平台：Godot 的 `user://`，经 `ProjectSettings.GlobalizePath` 转为绝对路径。
 
 用户数据按共享范围分为三个目录。
 

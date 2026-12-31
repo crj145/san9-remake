@@ -16,6 +16,19 @@ public sealed class CatalogTableTests
     }
 
     [Fact]
+    public void VisibleRowCountCanBeReducedForTouchLayouts()
+    {
+        var rows = Enumerable.Range(1, 30).Select(id => new CatalogRow(id, [id])).ToArray();
+        var model = new CatalogTableState();
+        model.SetRows(rows);
+        model.SetVisibleRows(10);
+
+        model.MoveTo(25);
+        Assert.Equal(16, model.Offset);
+        model.Scroll(100);
+        Assert.Equal(20, model.Offset);
+    }
+    [Fact]
     public void StableSortKeepsUnavailableLastAndPreservesViewPosition()
     {
         CatalogRow Row(int id, CatalogCell value) => new(id, [value]);

@@ -17,7 +17,7 @@ public partial class DeploymentTacticMenu : ModalView
         MouseFilter = MouseFilterEnum.Stop;
         GlobalPosition = Vector2.Zero;
         Size = GetViewportRect().Size;
-        var menuSize = new Vector2(160, 176);
+        var menuSize = MobileUi.Size(new Vector2(160, 176));
         var anchor = GetGlobalTransform().AffineInverse() * AnchorControl.GlobalPosition;
         _menuBounds = new(new Vector2(Math.Clamp(anchor.X, 0, Math.Max(0, Size.X - menuSize.X)),
             Math.Clamp(anchor.Y + AnchorControl.Size.Y, 0, Math.Max(0, Size.Y - menuSize.Y))), menuSize);
@@ -36,7 +36,7 @@ public partial class DeploymentTacticMenu : ModalView
                     DeploymentTacticMode.Intelligence => "智略",
                     _ => throw new ArgumentOutOfRangeException(nameof(mode))
                 }, Textures = Textures,
-                Position = _menuBounds.Position + new Vector2(16, 16 + index++ * 24), Size = new(128, 24),
+                Position = _menuBounds.Position + MobileUi.Size(new Vector2(16, 16 + index++ * 24)), Size = MobileUi.Size(new(128, 24)),
                 TooltipText = mode == DeploymentTacticMode.Formation
                     ? "优先选择当前陆阵的优势类别；没有优势候选时选择其他适配兵法。"
                     : mode == DeploymentTacticMode.Intelligence

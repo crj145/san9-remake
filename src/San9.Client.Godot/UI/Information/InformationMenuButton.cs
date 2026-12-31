@@ -89,14 +89,31 @@ public partial class InformationMenuButton : BaseButton
         var left = Textures.Get(SkinPrefix + "-left" + suffix, this);
         var middle = Textures.Get(SkinPrefix + "-middle" + suffix, this);
         var right = Textures.Get(SkinPrefix + "-right" + suffix, this);
-        DrawTexture(left, Vector2.Zero);
-        float end = Size.X - right.GetWidth();
-        for (float x = left.GetWidth(); x < end; x += middle.GetWidth())
+        float leftWidth = left.GetWidth(), rightWidth = right.GetWidth();
+        float end = Size.X - rightWidth;
+        bool command = MobileUi.Enabled &&
+            (SkinPrefix.StartsWith("command-primary-", StringComparison.Ordinal) ||
+             SkinPrefix.StartsWith("command-secondary-", StringComparison.Ordinal));
+        if (!command)
         {
-            var size = new Vector2(Math.Min(middle.GetWidth(), end - x), middle.GetHeight());
-            DrawTextureRectRegion(middle, new(new(x, 0), size), new(Vector2.Zero, size));
+            DrawTextureRect(left, new(0, 0, leftWidth, Size.Y), false);
+            for (float x = leftWidth; x < end; x += middle.GetWidth())
+            {
+                float width = Math.Min(middle.GetWidth(), end - x);
+                DrawTextureRect(middle, new(x, 0, width, Size.Y), false);
+            }
+            DrawTextureRect(right, new(end, 0, rightWidth, Size.Y), false);
+            return;
         }
-        DrawTexture(right, new(end, 0));
+        const float borderRows = 2;
+        float sourceHeight = left.GetHeight() - borderRows * 2;
+        float capScale = Size.X / (leftWidth + rightWidth);
+        float scaledLeft = leftWidth * capScale;
+        DrawRect(new Rect2(Vector2.Zero, Size), new Color("121a22"));
+        DrawTextureRectRegion(left, new(0, 0, scaledLeft, Size.Y),
+            new(0, borderRows, leftWidth, sourceHeight));
+        DrawTextureRectRegion(right, new(scaledLeft, 0, Size.X - scaledLeft, Size.Y),
+            new(0, borderRows, rightWidth, sourceHeight));
     }
 
     public override void _ExitTree() { _text.Dispose(); }

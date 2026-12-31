@@ -65,7 +65,6 @@ public static class ScenarioContentFiles
     public static JsonSerializerOptions EditorJsonOptions { get; } = new(DataJsonOptions)
     {
         WriteIndented = true,
-        AllowDuplicateProperties = false,
         UnmappedMemberHandling = System.Text.Json.Serialization.JsonUnmappedMemberHandling.Disallow
     };
 

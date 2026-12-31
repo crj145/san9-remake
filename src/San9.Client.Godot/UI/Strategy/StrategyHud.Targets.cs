@@ -33,7 +33,7 @@ public partial class StrategyHud
             { ("list", CommandText.Resolve(Texts, "action.list"), 834, () => { if (_commandTargets?.IsActive == true) _commandTargets.ShowList(); else if (_personnelFlow?.IsTargeting == true) _personnelFlow.ShowTargetList(); else _flow.ShowTargetList(); }),
               ("cancel", CommandText.Resolve(Texts, "action.cancel"), 921, () => { if (_commandTargets?.IsActive == true) _commandTargets.End(); else if (_personnelFlow?.IsTargeting == true) _personnelFlow.EndTargets(); else _flow.EndTargetSelection(); }) })
         {
-            var button = new StrategyButton { Title = title, Position = new(x, 680), Size = new(88, 44), Visible = false,
+            var button = new StrategyButton { Title = title, Position = ButtonPosition(new(x, 680), _bottomRight), Size = MobileUi.Size(new(88, 44)), Visible = false,
                 Frames = Enumerable.Range(0, 4).Select(f => (Texture2D)_textures.Get($"target-{role}-{f}", this)).ToArray(),
                 TextRole = role == "list" ? GameButtonTextRole.ConfirmYes : GameButtonTextRole.ConfirmNo };
             button.Pressed += action;

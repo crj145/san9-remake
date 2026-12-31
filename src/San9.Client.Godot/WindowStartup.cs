@@ -8,7 +8,7 @@ internal static class WindowStartup
     public static void Apply(Window window)
     {
         string[] arguments = OS.GetCmdlineArgs().TakeWhile(argument => argument != "--").ToArray();
-        if (DisplayServer.GetName() == "headless" || window.Mode != Window.ModeEnum.Windowed ||
+        if (OS.HasFeature("mobile") || DisplayServer.GetName() == "headless" || window.Mode != Window.ModeEnum.Windowed ||
             arguments.Any(argument => argument is "--resolution" or "--embedded" or "--wid"))
             return;
 

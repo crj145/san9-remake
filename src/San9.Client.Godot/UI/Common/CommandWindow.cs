@@ -68,7 +68,7 @@ public partial class CommandWindow : Control
             Position = bounds.Position, Size = bounds.Size,
             // The edit skin reserves transparent space beyond its visible button plate.
             TextInsets = skin == "edit" ? new(0, 0, 8, 6) : Vector4.Zero,
-            TextStyle = (hovered, pressed, disabled) => new(skin == "edit" ? 16 : 24,
+            TextStyle = (hovered, pressed, disabled) => new(MobileUi.Font(skin == "edit" ? 16 : 24),
                 new Color(disabled ? hovered ? "000000" : "a4a4a4" : hovered || pressed ? "f0f0f0" : "d8d8d8"),
                 GameTextEffect.Outline, new Color(disabled ? hovered ? "f0f0f0" : "000000" : hovered || pressed
                     ? skin == "edit" ? "800090" : skin == "cancel" ? "983810" : "005028" : "000000")) };

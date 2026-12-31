@@ -222,7 +222,7 @@ public partial class SystemMenuPanel : ModalView, IModalInputRouter
         _busy = true;
         var label = new Label { Text = message, Position = new(212, 350), Size = new(600, 64),
             HorizontalAlignment = HorizontalAlignment.Center, MouseFilter = MouseFilterEnum.Ignore };
-        label.AddThemeFontSizeOverride("font_size", 24);
+        label.AddThemeFontSizeOverride("font_size", MobileUi.Font(24));
         label.AddThemeConstantOverride("outline_size", 4);
         _busyOverlay = OverlayPage.Create(label, new(0, 0, 0, .25f));
         AddChild(_busyOverlay);

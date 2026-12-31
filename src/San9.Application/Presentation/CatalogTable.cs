@@ -28,6 +28,13 @@ public sealed record CatalogRow(int Id, CatalogCell[] Cells);
 public sealed class CatalogTableState
 {
     public const int VisibleRows = 15;
+    public int VisibleRowCount { get; private set; } = VisibleRows;
+    public void SetVisibleRows(int count)
+    {
+        if (count <= 0) throw new ArgumentOutOfRangeException(nameof(count));
+        VisibleRowCount = count;
+        Scroll(Offset);
+    }
     public CatalogRow[] Rows { get; private set; } = [];
     public int Page { get; private set; }
     private int? _requestedId;
@@ -81,7 +88,7 @@ public sealed class CatalogTableState
         if (columnsChanged) { SortColumn = -1; Descending = false; }
     }
     public void Scroll(int offset) => Scroll(offset, Rows.Length);
-    internal void Scroll(int offset, int count) => Offset = Math.Clamp(offset, 0, Math.Max(0, count - VisibleRows));
+    internal void Scroll(int offset, int count) => Offset = Math.Clamp(offset, 0, Math.Max(0, count - VisibleRowCount));
     public void PointAt(int index)
     { if ((uint)index < Rows.Length) CurrentIndex = index; }
     public void MoveTo(int index)
@@ -89,7 +96,7 @@ public sealed class CatalogTableState
         if (Rows.Length == 0) return;
         CurrentIndex = Math.Clamp(index, 0, Rows.Length - 1);
         if (CurrentIndex < Offset) Scroll(CurrentIndex);
-        else if (CurrentIndex >= Offset + VisibleRows) Scroll(CurrentIndex - VisibleRows + 1);
+        else if (CurrentIndex >= Offset + VisibleRowCount) Scroll(CurrentIndex - VisibleRowCount + 1);
     }
     public void GroupSelectedFirst(IReadOnlySet<int> selectedIds)
     {

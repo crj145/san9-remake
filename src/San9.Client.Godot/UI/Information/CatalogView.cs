@@ -36,9 +36,19 @@ public partial class CatalogView : FixedPage, IInformationPage, IModalInputRoute
     private bool SelectionAccepted => Selection is { Selected.Count: > 0 } && (CanConfirmSelection?.Invoke(Selection.Selected) ?? true);
     public Action<IReadOnlySet<int>>? ConfirmSelection { get; init; }
     private const int ActionWidth = 80;
-    private const int ActionStride = ActionWidth + 8;
+    private static int ActionStride => (int)MathF.Ceiling(MobileUi.Pixels(ActionWidth + 8));
+    private static int RowHeight => MobileUi.Enabled ? 36 : 24;
+    private static int HeaderHeight => MobileUi.Enabled ? 38 : 24;
+    private static int VisibleRowCap => MobileUi.Enabled ? 10 : CatalogTableState.VisibleRows;
+    private static int FooterReserve => MobileUi.Enabled ? 112 : 86;
+    private int TableTop => MobileUi.Enabled
+        ? (int)MathF.Ceiling(MobileUi.Pixels(75 + 26 + 10 + (Pages.Count > 7 ? 32 : 0)))
+        : Pages.Count > 7 ? 148 : 116;
     internal int FooterExtension => Selection is not null || Confirmed is not null ? ActionStride : 0;
-    private int SelectionWidth => Selection is null ? 0 : 40;
+    private static int ColumnWidth(CatalogColumn column) => MobileUi.Enabled
+        ? (int)MathF.Ceiling(column.Width * 1.55f) : column.Width;
+    private int SelectionWidth => Selection is null ? 0
+        : MobileUi.Enabled ? (int)MathF.Ceiling(MobileUi.Pixels(40)) : 40;
     private InformationActionButton? _confirmSelection;
     private CatalogBulkButton? _selectAll, _clearSelection;
     private CatalogTableState _state => TableState;
@@ -76,29 +86,30 @@ public partial class CatalogView : FixedPage, IInformationPage, IModalInputRoute
     }
     private void BuildSurface(CatalogRow[] rows)
     {
-        _visibleRows = Math.Clamp(rows.Length, 9, CatalogTableState.VisibleRows);
-        _needsScroll = rows.Length > CatalogTableState.VisibleRows;
-        int width = Math.Max(Pages.Max(p => p.Columns.Sum(c => c.Width)) + SelectionWidth + (_needsScroll ? 16 : 0),
+        _visibleRows = Math.Clamp(rows.Length, 9, VisibleRowCap);
+        _needsScroll = rows.Length > VisibleRowCap;
+        _state.SetVisibleRows(VisibleRowCap);
+        int width = Math.Max(Pages.Max(p => p.Columns.Sum(ColumnWidth)) + SelectionWidth + (_needsScroll ? (int)MathF.Ceiling(MobileUi.Pixels(16)) : 0),
             Math.Min(Pages.Count, 7) * 62 + 52) + 80;
         width = Math.Max(width, MinimumBodyWidth);
-        int height = 226 + 24 * _visibleRows + (Pages.Count > 7 ? 32 : 0);
+        int height = TableTop + HeaderHeight + RowHeight * _visibleRows + FooterReserve;
         _body = new((1024 - width) / 2, (768 - height) / 2, width, height);
-        _tableOrigin = _body.Position + new Vector2(40, Pages.Count > 7 ? 148 : 116);
+        _tableOrigin = _body.Position + new Vector2(40, TableTop);
         var title = LabelAt(Title, _body.Position + TitleBounds.Position, TitleBounds.Size, 24);
         title.HorizontalAlignment = HorizontalAlignment.Center;
         for (int i = 0; i < Pages.Count; i++)
         {
             int page = i;
             var tab = new CatalogSkinButton { Textures = Textures, Kind = CatalogButtonKind.Tab, Title = Pages[i].Title,
-                Position = _body.Position + new Vector2(86 + i % 7 * 62, 75 + i / 7 * 32), Size = new(58, 26) };
+                Position = _body.Position + MobileUi.Size(new Vector2(86 + i % 7 * 62, 75 + i / 7 * 32)), Size = MobileUi.Size(new(58, 26)) };
             tab.Pressed += () => ChangePage(page); AddChild(tab); _tabs.Add(tab);
         }
         var close = new InformationActionButton
         {
             Title = Selection is null ? CloseTitle : "中止",
             Textures = Textures,
-            Position = new(_body.End.X - 160, _body.End.Y - 48),
-            Size = new(ActionWidth, 48)
+            Position = new(_body.End.X - MobileUi.Pixels(160), _body.End.Y - MobileUi.Pixels(48)),
+            Size = MobileUi.Size(new(ActionWidth, 48))
         };
         close.Pressed += () => Closed?.Invoke(); AddChild(close);
         InformationActionButton AcceptButton(string title) => new()
@@ -111,7 +122,7 @@ public partial class CatalogView : FixedPage, IInformationPage, IModalInputRoute
             CatalogBulkButton BulkButton(string title, int offset, Action action)
             {
                 var button = new CatalogBulkButton { Title = title, Textures = Textures,
-                    Position = new(_body.Position.X + offset, _body.End.Y - 64), Size = new(112, 32) };
+                    Position = new(_body.Position.X + MobileUi.Pixels(offset), _body.End.Y - MobileUi.Pixels(64)), Size = MobileUi.Size(new(112, 32)) };
                 button.Pressed += action; AddChild(button); return button;
             }
             _selectAll = BulkButton("总括选择", 80, () => { Selection.SelectAll(_state.Rows.Select(r => r.Id)); RefreshRows(); });
@@ -129,7 +140,7 @@ public partial class CatalogView : FixedPage, IInformationPage, IModalInputRoute
         {
             var map = new InformationActionButton { Name = "Map", Title = "地图", MapToggle = true,
                 TextRole = GameButtonTextRole.MapMode, Textures = Textures,
-                Position = new(_body.End.X - 244 - FooterExtension - MapButtonWidth, _body.End.Y - 64), Size = new(MapButtonWidth, 32) };
+                Position = new(_body.End.X - MobileUi.Pixels(244) - FooterExtension - MobileUi.Pixels(MapButtonWidth), _body.End.Y - MobileUi.Pixels(64)), Size = MobileUi.Size(new(MapButtonWidth, 32)) };
             map.Pressed += ShowMap; AddChild(map);
         }
         IconButton("information-action-close", new(_body.End.X - 40, _body.Position.Y + 32), () => Closed?.Invoke());
@@ -148,7 +159,11 @@ public partial class CatalogView : FixedPage, IInformationPage, IModalInputRoute
 
     private void IconButton(string role, Vector2 position, Action action)
     {
-        var button = new TextureButton { Position = position, TextureNormal = Textures.Get(role, this), TextureHover = Textures.Get(role + "-1", this), TexturePressed = Textures.Get(role + "-2", this) };
+        var normal = Textures.Get(role, this);
+        var button = new TextureButton { Position = position, TextureNormal = normal,
+            TextureHover = Textures.Get(role + "-1", this), TexturePressed = Textures.Get(role + "-2", this),
+            IgnoreTextureSize = MobileUi.Enabled, StretchMode = TextureButton.StretchModeEnum.Scale,
+            Size = MobileUi.Size(normal.GetSize()) };
         button.Pressed += action; AddChild(button);
     }
     private Label LabelAt(string text, Vector2 position, Vector2 size, int fontSize = 16, Control? parent = null)
@@ -156,7 +171,7 @@ public partial class CatalogView : FixedPage, IInformationPage, IModalInputRoute
         var label = new Label { Text = text, Position = position, Size = size, VerticalAlignment = VerticalAlignment.Center,
             ClipText = true, MouseFilter = MouseFilterEnum.Ignore };
         (parent ?? this).AddChild(label);
-        _text.Apply(label, GameTextStyles.For(GameTextRole.Resource) with { FontSize = fontSize });
+        _text.Apply(label, GameTextStyles.For(GameTextRole.Resource) with { FontSize = MobileUi.Font(fontSize) });
         return label;
     }
     private void ChangePage(int page, CatalogRow[]? rows = null)
@@ -170,11 +185,11 @@ public partial class CatalogView : FixedPage, IInformationPage, IModalInputRoute
         _state.SelectPage(page, Pages.Count);
         _grid = new Control { Position = _tableOrigin, MouseFilter = MouseFilterEnum.Ignore }; AddChild(_grid);
         var columns = Pages[page].Columns;
-        int width = columns.Sum(c => c.Width) + SelectionWidth, x = SelectionWidth;
+        int width = columns.Sum(ColumnWidth) + SelectionWidth, x = SelectionWidth;
         if (Selection is { } selection)
         {
             var header = new CatalogSkinButton { Textures = Textures, Kind = CatalogButtonKind.Header,
-                Title = "×", TooltipText = "已选项移到顶部", Size = new(SelectionWidth, 24) };
+                Title = "×", TooltipText = "已选项移到顶部", Size = new(SelectionWidth, HeaderHeight) };
             header.Pressed += () => { _state.GroupSelectedFirst(selection.Selected); RefreshRows(); };
             _grid.AddChild(header);
         }
@@ -182,15 +197,17 @@ public partial class CatalogView : FixedPage, IInformationPage, IModalInputRoute
         {
             int column = i;
             var header = new CatalogSkinButton { Textures = Textures, Kind = CatalogButtonKind.Header, Title = columns[i].Title,
-                Position = new(x, 0), Size = new(columns[i].Width, 24) };
+                Position = new(x, 0), Size = new(ColumnWidth(columns[i]), HeaderHeight) };
             header.Pressed += () => { _state.Sort(column); RefreshRows(); };
-            _grid.AddChild(header); _headers.Add(header); x += columns[i].Width;
+            _grid.AddChild(header); _headers.Add(header); x += ColumnWidth(columns[i]);
         }
         for (int row = 0; row < _visibleRows; row++)
         {
             if (Selection is not null)
             {
-                var check = LabelAt("", new(12,24+row*24), new(16,24), parent: _grid);
+                int checkLeft = (int)MathF.Ceiling(MobileUi.Pixels(12));
+                var check = LabelAt("", new(checkLeft, HeaderHeight + row * RowHeight),
+                    new(SelectionWidth - checkLeft * 2, RowHeight), parent: _grid);
                 check.HorizontalAlignment = HorizontalAlignment.Center;
                 _text.Apply(check, GameTextStyles.CatalogRow);
                 _checks.Add(check);
@@ -198,16 +215,17 @@ public partial class CatalogView : FixedPage, IInformationPage, IModalInputRoute
             var labels = new Label[columns.Length]; x = SelectionWidth;
             for (int c = 0; c < columns.Length; c++)
             {
-                labels[c] = LabelAt("", new(x + 4, 24 + row * 24), new(columns[c].Width - 8, 24), parent: _grid);
+                labels[c] = LabelAt("", new(x + 4, HeaderHeight + row * RowHeight),
+                    new(ColumnWidth(columns[c]) - 8, RowHeight), parent: _grid);
                 _text.Apply(labels[c], GameTextStyles.CatalogRow);
                 labels[c].HorizontalAlignment = columns[c].Alignment switch { CatalogAlignment.Right => HorizontalAlignment.Right, CatalogAlignment.Center => HorizontalAlignment.Center, _ => HorizontalAlignment.Left };
-                x += columns[c].Width;
+                x += ColumnWidth(columns[c]);
             }
             _cells.Add(labels);
         }
-        _scroll = new SkinnedScrollBar { Skin = ScrollBarSkin.FromCatalog(Textures), Position = new(width, 24), Size = new(16, _visibleRows * 24), Visible = _needsScroll, ContextRequested = Closed };
+        _scroll = new SkinnedScrollBar { Skin = ScrollBarSkin.FromCatalog(Textures), Position = new(width, HeaderHeight), Size = new(MobileUi.Pixels(16), _visibleRows * RowHeight), Visible = _needsScroll, ContextRequested = Closed };
         _grid.AddChild(_scroll);
-        _scroll.Range.MaxValue = Math.Max(CatalogTableState.VisibleRows, _state.Rows.Length); _scroll.Range.Page = CatalogTableState.VisibleRows;
+        _scroll.Range.MaxValue = Math.Max(VisibleRowCap, _state.Rows.Length); _scroll.Range.Page = VisibleRowCap;
         _scroll.Range.ValueChanged += value => { if (!_refreshing) { _state.Scroll((int)value); RefreshRows(); } };
         for (int i = 0; i < _tabs.Count; i++) _tabs[i].Selected = i == page;
         RefreshRows();
@@ -222,8 +240,8 @@ public partial class CatalogView : FixedPage, IInformationPage, IModalInputRoute
     public void RefreshData()
     {
         var rows = ReadRows(_page);
-        if (_visibleRows != Math.Clamp(rows.Length, 9, CatalogTableState.VisibleRows) ||
-            _needsScroll != (rows.Length > CatalogTableState.VisibleRows))
+        if (_visibleRows != Math.Clamp(rows.Length, 9, VisibleRowCap) ||
+            _needsScroll != (rows.Length > VisibleRowCap))
         {
             ClearRowPress();
             foreach (var child in GetChildren()) { RemoveChild(child); child.QueueFree(); }
@@ -233,7 +251,7 @@ public partial class CatalogView : FixedPage, IInformationPage, IModalInputRoute
             return;
         }
         _state.RefreshRows(rows);
-        _scroll.Range.MaxValue = Math.Max(CatalogTableState.VisibleRows, _state.Rows.Length);
+        _scroll.Range.MaxValue = Math.Max(VisibleRowCap, _state.Rows.Length);
         RefreshRows();
     }
     private void RefreshRows()
@@ -271,7 +289,7 @@ public partial class CatalogView : FixedPage, IInformationPage, IModalInputRoute
             if (_portrait.Visible)
             {
                 // Anchor the frame to the highlighted row and keep its bottom above the footer (RE-0151).
-                float frameTop = Math.Min(_tableOrigin.Y + 28 + visibleRow * 24, 704 - PortraitSize.Y - 24);
+                float frameTop = Math.Min(_tableOrigin.Y + HeaderHeight + 4 + visibleRow * RowHeight, Size.Y - 64 - PortraitSize.Y);
                 _portrait.Position = new(_tableOrigin.X - PortraitSize.X - 12, frameTop + 12);
             }
             _portrait.Role = _portrait.Visible ? Portrait!(_state.Current!.Id) : null;
@@ -334,10 +352,10 @@ public partial class CatalogView : FixedPage, IInformationPage, IModalInputRoute
     {
         if (_dragSelectionValue is not bool selected || Selection is null) return;
         // Clamp vertical overshoot to the last visible row, without scrolling the table.
-        float top = _tableOrigin.Y + 24;
+        float top = _tableOrigin.Y + HeaderHeight;
         int count = Math.Min(_visibleRows, _state.Rows.Length - _state.Offset);
         if (count <= 0) return;
-        var hit = new Vector2(position.X, Math.Clamp(position.Y, top, top + count * 24 - 1));
+        var hit = new Vector2(position.X, Math.Clamp(position.Y, top, top + count * RowHeight - 1));
         if (RowAt(hit) is not int index)
         {
             _dragRowIndex = null;
@@ -372,7 +390,7 @@ public partial class CatalogView : FixedPage, IInformationPage, IModalInputRoute
         int? row = RowAt(position);
         int? id = row is int index ? _state.Rows[index].Id : null;
         int? checkbox = Selection is not null && row is int checkboxRow &&
-            new Rect2(_tableOrigin + new Vector2(12, 28 + (checkboxRow - _state.Offset) * 24), new(16, 16)).HasPoint(position)
+            new Rect2(_tableOrigin + new Vector2(MobileUi.Pixels(12), HeaderHeight + 4 + (checkboxRow - _state.Offset) * RowHeight), MobileUi.Size(new(16, 16))).HasPoint(position)
             ? id : null;
         if (_pointerRowId == id && _hoveredCheckboxId == checkbox) return;
         _pointerRowId = id;
@@ -381,9 +399,10 @@ public partial class CatalogView : FixedPage, IInformationPage, IModalInputRoute
     }
     private int? RowAt(Vector2 position)
     {
-        var rect = new Rect2(_tableOrigin + new Vector2(0, 24), new(Pages[_page].Columns.Sum(c => c.Width) + SelectionWidth, _visibleRows * 24));
+        var rect = new Rect2(_tableOrigin + new Vector2(0, HeaderHeight),
+            new(Pages[_page].Columns.Sum(ColumnWidth) + SelectionWidth, _visibleRows * RowHeight));
         if (!rect.HasPoint(position)) return null;
-        int index = _state.Offset + (int)((position.Y - rect.Position.Y) / 24);
+        int index = _state.Offset + (int)((position.Y - rect.Position.Y) / RowHeight);
         return index < _state.Rows.Length ? index : null;
     }
     public override void _Input(InputEvent input)
@@ -490,17 +509,19 @@ public partial class CatalogView : FixedPage, IInformationPage, IModalInputRoute
             DrawTexture(Textures.Get("information-frame-ornament", this),new(x-56,y-16));
             Strip("information-footer", new(right - 236 - FooterExtension, bottom - 64), 260 + FooterExtension);
         }
-        var tabs = new Rect2(_body.Position.X+40,_body.Position.Y+64,TabStripFollowsPage
-            ? Math.Max(Pages[_page].Columns.Sum(c => c.Width), Math.Min(Pages.Count, 7) * 62 + 52)
-            : _body.Size.X-80,Pages.Count>7?80:48);
+        var tabs = new Rect2(_body.Position.X + MobileUi.Pixels(40), _body.Position.Y + MobileUi.Pixels(64),
+            TabStripFollowsPage
+                ? Math.Max(Pages[_page].Columns.Sum(ColumnWidth), MobileUi.Pixels(Math.Min(Pages.Count, 7) * 62 + 52))
+                : _body.Size.X - MobileUi.Pixels(80),
+            MobileUi.Pixels(Pages.Count > 7 ? 80 : 48));
         Tile("catalog-tabs-top",new(tabs.Position+new Vector2(12,0),new(tabs.Size.X-24,8)));
         Tile("catalog-tabs-bottom",new(tabs.Position+new Vector2(12,tabs.Size.Y-8),new(tabs.Size.X-24,8)));
         Tile("catalog-tabs-left",new(tabs.Position+new Vector2(0,24),new(12,tabs.Size.Y-48)));
         Tile("catalog-tabs-right",new(tabs.Position+new Vector2(tabs.Size.X-12,24),new(12,tabs.Size.Y-48)));
         DrawTexture(Textures.Get("catalog-tabs-top-left", this),tabs.Position); DrawTexture(Textures.Get("catalog-tabs-top-right", this),new(tabs.End.X-12,tabs.Position.Y));
         DrawTexture(Textures.Get("catalog-tabs-bottom-left", this),new(tabs.Position.X,tabs.End.Y-24)); DrawTexture(Textures.Get("catalog-tabs-bottom-right", this),tabs.End-new Vector2(12,24));
-        int width = Pages[_page].Columns.Sum(c => c.Width) + SelectionWidth;
-        DrawTableFrame(width + 2 + (_needsScroll ? 16 : 0));
+        int width = Pages[_page].Columns.Sum(ColumnWidth) + SelectionWidth;
+        DrawTableFrame(width + 2 + (_needsScroll ? (int)MathF.Ceiling(MobileUi.Pixels(16)) : 0));
         int current = _state.CurrentIndex - _state.Offset;
         for (int r = 0; r < _visibleRows && _state.Offset + r < _state.Rows.Length; r++)
         {
@@ -512,12 +533,12 @@ public partial class CatalogView : FixedPage, IInformationPage, IModalInputRoute
             {
                 int checkFrame = _hoveredCheckboxId == id ? 1 : selected ? 2 : 0;
                 var check = Textures.Get("catalog-checkbox" + (checkFrame == 0 ? "" : $"-{checkFrame}"), this);
-                var checkAt = _tableOrigin + new Vector2(12,28+r*24);
+                var checkAt = _tableOrigin + new Vector2(MobileUi.Pixels(12), HeaderHeight + 4 + r * RowHeight);
                 DrawTexture(check, checkAt);
 
             }
             if (pressed || currentRow || selected)
-                DrawRow(_tableOrigin + new Vector2(SelectionWidth,28+r*24), width-SelectionWidth, pressed ? 2 : currentRow ? 1 : 3);
+                DrawRow(_tableOrigin + new Vector2(SelectionWidth, HeaderHeight + 4 + r * RowHeight), width - SelectionWidth, pressed ? 2 : currentRow ? 1 : 3);
         }
         if (_portrait is { Visible: true })
         {
@@ -530,15 +551,21 @@ public partial class CatalogView : FixedPage, IInformationPage, IModalInputRoute
     {
         var left = Textures.Get($"catalog-row-left-{frame}", this);
         var right = Textures.Get($"catalog-row-right-{frame}", this);
-        DrawTexture(left,point);
-        DrawTexture(right,point+new Vector2(width-right.GetWidth(),0));
-        int middleStart = left.GetWidth()-1;
-        Tile($"catalog-row-middle-{frame}",new(point+new Vector2(middleStart,0),new(width-right.GetWidth()-middleStart,left.GetHeight())));
+        DrawTextureRect(left, new Rect2(point, new Vector2(left.GetWidth(), RowHeight)), false);
+        DrawTextureRect(right, new Rect2(point + new Vector2(width - right.GetWidth(), 0),
+            new Vector2(right.GetWidth(), RowHeight)), false);
+        var middle = Textures.Get($"catalog-row-middle-{frame}", this);
+        int middleStart = left.GetWidth() - 1, middleEnd = width - (int)right.GetWidth();
+        for (int x = middleStart; x < middleEnd; x += (int)middle.GetWidth())
+        {
+            float part = Math.Min(middle.GetWidth(), middleEnd - x);
+            DrawTextureRect(middle, new Rect2(point + new Vector2(x, 0), new Vector2(part, RowHeight)), false);
+        }
     }
     private void DrawTableFrame(int width)
     {
         Vector2 origin = _tableOrigin - Vector2.One;
-        int height = 30 + 24 * _visibleRows;
+        int height = HeaderHeight + 6 + RowHeight * _visibleRows;
         foreach (string edge in new[] { "top", "bottom" })
         {
             bool bottom = edge == "bottom";
@@ -598,12 +625,14 @@ public partial class CatalogSkinButton : BaseButton
         int frame=Selected||GetDrawMode() is DrawMode.Pressed or DrawMode.HoverPressed?2:IsHovered()?1:0;
         string suffix=frame==0?"":$"-{frame}";
         if(Kind==CatalogButtonKind.Tab){DrawTextureRectRegion(Textures.Get("catalog-tab"+suffix, this),new(Vector2.Zero,Size),new(Vector2.Zero,Size));return;}
-        DrawTexture(Textures.Get("catalog-header-left"+suffix, this),Vector2.Zero);
-        var mid=Textures.Get("catalog-header-middle"+suffix, this);
+        var left=Textures.Get("catalog-header-left"+suffix,this);
+        var mid=Textures.Get("catalog-header-middle"+suffix,this);
+        var right=Textures.Get("catalog-header-right"+suffix,this);
+        DrawTextureRect(left,new Rect2(Vector2.Zero,new Vector2(left.GetWidth(),Size.Y)),false);
         for(float x=8;x<Size.X-8;x+=mid.GetWidth())
-        {var size=new Vector2(Math.Min(mid.GetWidth(),Size.X-8-x),24);DrawTextureRectRegion(mid,new(new(x,0),size),new(Vector2.Zero,size));}
-        DrawTexture(Textures.Get("catalog-header-right"+suffix, this),new(Size.X-8,0));
-        if(SortDirection!=0)DrawTexture(Textures.Get(SortDirection>0?"catalog-sort-up":"catalog-sort-down", this),new(Size.X-9,8));
+            DrawTextureRect(mid,new Rect2(x,0,Math.Min(mid.GetWidth(),Size.X-8-x),Size.Y),false);
+        DrawTextureRect(right,new Rect2(Size.X-right.GetWidth(),0,right.GetWidth(),Size.Y),false);
+        if(SortDirection!=0)DrawTexture(Textures.Get(SortDirection>0?"catalog-sort-up":"catalog-sort-down", this),new(Size.X-9,(Size.Y-16)/2));
     }
     public override void _ExitTree()=>_text.Dispose();
 }

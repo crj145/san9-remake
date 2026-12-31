@@ -25,7 +25,7 @@ public partial class CommandChoiceButton : BaseButton
         _state = state;
         bool hovered = IsHovered();
         string color = ButtonPressed ? hovered ? "f0f0f0" : "d8d8d8" : hovered ? "d8d8d8" : "a4a4a4";
-        _text.Apply(_label, new(16, new Color(color), GameTextEffect.Outline,
+        _text.Apply(_label, new(MobileUi.Font(16), new Color(color), GameTextEffect.Outline,
             ButtonPressed || hovered ? new Color("603000") : Colors.Black));
         _label.Position = ButtonPressed ? new(2, 2) : Vector2.Zero;
         QueueRedraw();

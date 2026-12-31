@@ -197,7 +197,7 @@ public partial class MilitaryPolicyView : FixedPage
             foreach (var (value, title, x) in new (bool?, string, int)[] { (null, "保持各队", 104), (true, yes, 192), (false, no, 280) })
             {
                 var button = new CommandChoiceButton { Title = title, Textures = Textures,
-                    Position = Origin + new Vector2(x, y), Size = new(80, 32), ToggleMode = true,
+                    Position = Origin + new Vector2(x, y), Size = new(80, MobileUi.Pixels(32)), ToggleMode = true,
                     ButtonGroup = choices, ButtonPressed = current == value };
                 button.Pressed += () => { batch.SetPolicy(policyField, value); RefreshArrival(); };
                 AddChild(button);
@@ -216,7 +216,7 @@ public partial class MilitaryPolicyView : FixedPage
         foreach (bool value in new[] { true, false })
         {
             var button = new CommandChoiceButton { Title = value ? yes : no, Textures = Textures,
-                Position = Origin + new Vector2(value ? 104 : 192, y), Size = new(80, 32),
+                Position = Origin + new Vector2(value ? 104 : 192, y), Size = new(80, MobileUi.Pixels(32)),
                 ToggleMode = true, ButtonGroup = group, ButtonPressed = selected == value };
             button.Pressed += () => { change(value); _message.Text = _policyHint; };
             AddChild(button);

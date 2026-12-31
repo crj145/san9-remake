@@ -57,7 +57,10 @@ public sealed record ModSetting(string Type, string Label, JsonElement Default)
                     number < Min || number > Max || (number - Min) % Step != 0)
                     throw new InvalidDataException($"{key} 必须在 {Min} 至 {Max} 之间，步长为 {Step}。");
                 // Emit one numeric representation, including for integer consumers of JsonElement.
-                return JsonElement.Parse(number.ToString("0.######", CultureInfo.InvariantCulture));
+                {
+                    using var parsed = JsonDocument.Parse(number.ToString("0.######", CultureInfo.InvariantCulture));
+                    return parsed.RootElement.Clone();
+                }
         }
         throw new InvalidDataException($"{key} 不符合参数类型或取值限制（{Type}）。");
     }
@@ -66,7 +69,16 @@ public sealed record ModSetting(string Type, string Label, JsonElement Default)
 public static class ModSettings
 {
     internal const string FileName = "settings.schema.json";
-    private static readonly JsonSerializerOptions Options = new(PackageFiles.JsonOptions) { AllowDuplicateProperties = false };
+    private static readonly JsonSerializerOptions Options = CreateOptions();
+
+    private static JsonSerializerOptions CreateOptions()
+    {
+        var options = new JsonSerializerOptions(PackageFiles.JsonOptions);
+#if NET10_0_OR_GREATER
+        options.AllowDuplicateProperties = false;
+#endif
+        return options;
+    }
 
     internal static Dictionary<string, ModSetting> Load(string directory)
     {
@@ -74,7 +86,9 @@ public static class ModSettings
         if (!File.Exists(file)) return [];
         try
         {
-            var schema = JsonSerializer.Deserialize<Dictionary<string, ModSetting>>(File.ReadAllBytes(file), Options);
+            byte[] bytes = File.ReadAllBytes(file);
+            San9.Content.Json.StrictJsonText.EnsureUnique(bytes);
+            var schema = JsonSerializer.Deserialize<Dictionary<string, ModSetting>>(bytes, Options);
             if (schema is not { Count: > 0 }) throw new InvalidDataException("至少需要一个参数。");
             ContentStructure.Validate(schema);
             foreach (var (key, field) in schema) field.Validate(key);

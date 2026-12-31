@@ -54,7 +54,7 @@ public partial class StrategyHud
         bool neutral = Session.View.PlayerForceId is null;
         var advanceParent = neutral ? _bottomRight : _sidebarMotion;
         if (_advanceButton.GetParent() != advanceParent)
-        { _advanceButton.Reparent(advanceParent, false); _advanceButton.Position = new(943, 664); }
+        { _advanceButton.Reparent(advanceParent, false); _advanceButton.Position = ButtonPosition(new(943, 664), advanceParent); }
         _sidebarMotion.Position = new(_sidebarOffset, 0);
         foreach (var button in _sidebarButtons)
         {

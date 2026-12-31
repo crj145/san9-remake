@@ -44,26 +44,30 @@ public partial class MapWorld
             return true;
         }
         if (input is not InputEventMouseButton { ButtonIndex: MouseButton.Left, Pressed: false } release) return false;
-        _selectionGesture.Move(new(release.Position.X, release.Position.Y));
+        CompleteSelectionGesture(release.Position);
+        GetViewport().SetInputAsHandled();
+        return true;
+    }
+
+    private void CompleteSelectionGesture(Vector2 point)
+    {
+        _selectionGesture.Move(new(point.X, point.Y));
         bool append = _selectionGesture.Append;
         var rectangle = SelectionRectangle;
         _selectionGesture.Cancel();
-        GetViewport().SetInputAsHandled();
         if (!NavigationAvailable || TargetPicked is not null || CanIssueOrders?.Invoke() == false ||
-            !CanPickAt(release.Position) || IsInputBlocked?.Invoke(release.Position) == true) return true;
+            !CanPickAt(point) || IsInputBlocked?.Invoke(point) == true) return;
         if (rectangle is { } box)
         {
             var units = UnitsInSelectionBox(box);
-            UnitsBoxSelected?.Invoke(units, append, release.Position);
+            UnitsBoxSelected?.Invoke(units, append, point);
         }
-        else if (append) UnitGroupPickRequested?.Invoke(ObjectsAtViewport(release.Position), release.Position);
+        else if (append) UnitGroupPickRequested?.Invoke(ObjectsAtViewport(point), point);
         else
         {
-            var point = release.Position;
-            UnitsBoxSelected?.Invoke([], false, release.Position);
+            UnitsBoxSelected?.Invoke([], false, point);
             PickObject(point, ObjectsAtViewport(point), CommandSourceAllowed,
                 () => TargetPicked is null, target => CommandMenuRequested?.Invoke(target, point));
         }
-        return true;
     }
 }

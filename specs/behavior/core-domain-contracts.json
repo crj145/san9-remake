@@ -19,6 +19,11 @@
       "invariants": "specs/behavior/BEH-UI-0001-initial-strategy-screen.md#状态与不变量",
       "acceptance": "specs/behavior/BEH-UI-0001-initial-strategy-screen.md#验收与剩余边界"
     },
+    "BEH-MOBILE-0001": {
+      "behavior": "specs/behavior/BEH-MOBILE-0001-android-offline-atlas.md",
+      "invariants": "specs/behavior/BEH-MOBILE-0001-android-offline-atlas.md#状态与不变量",
+      "acceptance": "specs/behavior/BEH-MOBILE-0001-android-offline-atlas.md#验收标准"
+    },
     "BEH-COMPANION-0001": {
       "behavior": "specs/behavior/BEH-COMPANION-0001-settings-and-player-domestic.md",
       "invariants": "specs/behavior/BEH-COMPANION-0001-settings-and-player-domestic.md#设置与所有权",
@@ -501,13 +506,13 @@
     {
       "id": "presentation",
       "classification": "boundary",
-      "behavior_specs": ["BEH-RENDER-0001", "BEH-RENDER-0002", "BEH-RENDER-0003", "BEH-RENDER-0004", "BEH-UI-0001", "BEH-UI-0002", "BEH-UI-0003", "BEH-UI-0004", "BEH-UI-0005", "BEH-UI-0006", "BEH-UI-0007", "BEH-UI-0008", "BEH-UI-0009", "BEH-UI-0010", "BEH-UI-0011"],
+      "behavior_specs": ["BEH-RENDER-0001", "BEH-RENDER-0002", "BEH-RENDER-0003", "BEH-RENDER-0004", "BEH-UI-0001", "BEH-UI-0002", "BEH-UI-0003", "BEH-UI-0004", "BEH-UI-0005", "BEH-UI-0006", "BEH-UI-0007", "BEH-UI-0008", "BEH-UI-0009", "BEH-UI-0010", "BEH-UI-0011", "BEH-MOBILE-0001"],
       "objects": ["read-only world snapshot", "static map snapshot", "calendar view model", "requested and presented viewport", "presentation clock", "strategy selection"],
       "states": ["unbound", "rendering", "presented"],
       "inputs": ["application snapshot", "validated content assets"],
       "outputs": ["Godot view state", "player input request"],
       "invariants": ["client never owns rule truth", "rendering consumes no gameplay random", "input enters through Application"],
-      "acceptance_gates": ["static map pixel baseline", "snapshot-only binding", "no Core dependency on Godot", "complete viewport commit", "animation clock isolation", "shared selection and UI input isolation", "continuous camera boundary"],
+      "acceptance_gates": ["static map pixel baseline", "snapshot-only binding", "no Core dependency on Godot", "complete viewport commit", "animation clock isolation", "shared selection and UI input isolation", "continuous camera boundary", "safe-area touch and staged mobile import"],
       "depends_on": [],
       "implementation": {
         "project": "San9.Client.Godot",

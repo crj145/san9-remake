@@ -50,6 +50,8 @@ internal static class SimplifiedChineseText
         return result;
     }
 
+    public static string SearchText(string text) => Converter.Value!.Convert(text);
+
     private static string NameCharacter(string source) => source switch { "麴" => "麹", "鍾" => "钟", _ => source };
 
     private static Regex WithAuthorship(string term) =>

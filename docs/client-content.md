@@ -261,13 +261,13 @@ $godotPath = ./tools/setup-release.ps1 -Platform windows
 ./tools/export-client.ps1 -Platform windows -GodotPath $godotPath
 ```
 
-`-Platform` 支持 `windows`、`linux`、`macos`。编辑器固定为 Godot 4.7.2 .NET，字体固定为霞鹜文楷等宽 GB Lite v1.522；导出模板按目标提交的 [版本清单](../tools/release-templates.json) 获取并更新 `templates/current/`。升级时一并更新 Release ID、标签及四个文件的 SHA256，三个平台均核对上游摘要与本地文件。发行包的 `licenses/build-inputs.json` 记录模板清单、源码提交和实际 .NET SDK 版本。手动重建没有清单且支持指定模板的旧标签时，固定使用 4.7.2-slim.3，在包内记录该平台实际下载的文件摘要，无法据此还原旧版首次发布时使用的模板。本地可用 `-TemplateReleaseId` 试用其他版本，此时仅以上游摘要校验。所有下载均校验 SHA256；编辑器与模板放在忽略的 `local/generated/release-tools/`，字体放入已有忽略路径。macOS 自定义模板保持 ZIP 原样。Windows 同时下载并保留 `.console.exe` 模板包装器，但不导出额外控制台包装器。
+`-Platform` 支持 `windows`、`linux`、`macos`、`android`。桌面编辑器固定为 Godot 4.7.2 .NET，字体固定为霞鹜文楷等宽 GB Lite v1.522；桌面导出模板按目标提交的 [版本清单](../tools/release-templates.json) 获取并更新 `templates/current/`。升级时一并更新 Release ID、标签及四个文件的 SHA256，三个桌面平台均核对上游摘要与本地文件。Android 使用 Godot 编辑器配置提供的 ARM64 导出模板、JDK 17、SDK 35 和发布签名，不由桌面模板清单下载；入口与实机边界见[移动图鉴](mobile-atlas.md)。发行包的 `licenses/build-inputs.json` 记录模板清单、源码提交和实际 .NET SDK 版本。手动重建没有清单且支持指定模板的旧标签时，固定使用 4.7.2-slim.3，在包内记录该平台实际下载的文件摘要，无法据此还原旧版首次发布时使用的模板。本地可用 `-TemplateReleaseId` 试用其他版本，此时仅以上游摘要校验。所有下载均校验 SHA256；编辑器与模板放在忽略的 `local/generated/release-tools/`，字体放入已有忽略路径。macOS 自定义模板保持 ZIP 原样。Windows 同时下载并保留 `.console.exe` 模板包装器，但不导出额外控制台包装器。
 
 全新检出没有字体导入缓存，而 Godot 在导入开始前会初始化全局字体。导出脚本先使用不加载全局字体的工程配置完成资源导入，再按原配置导出；导入成功或失败都按原始字节恢复 `project.godot`，保留本次构建版本号及作者设置。导入与导出均检查退出码及错误日志，不依赖已有 `.godot/` 缓存。
 
 Windows 构建直接启动编辑器主 EXE，输出重定向到日志；不使用 `_console.exe` 编辑器包装器，因为包装器会等待整个子进程组，导致常驻 MSBuild 工作进程阻止导出步骤结束。
 
-Godot 项目名称统一为 `San9R`。输出分别为 `local/generated/export/windows-x64/San9R.exe`、`linux-x64/San9R.x86_64` 与 `macos-arm64/San9R.zip`，macOS ZIP 内为 `San9R.app`，主程序名也为 `San9R`；日志保存在对应目录。Windows／Linux 是 x64；macOS 模板仅支持 Apple Silicon ARM64，不包含 Intel，最低系统版本按 [.NET 10 要求](https://learn.microsoft.com/en-us/dotnet/core/install/macos)设为 macOS 14。macOS ZIP 包含完整 `.app`，采用 ad-hoc 签名，不进行 Apple Developer ID 签名或公证。项目启用 ETC2 ASTC 纹理导入，满足 Godot 的 ARM64 导出检查。
+Godot 项目名称统一为 `San9R`。输出分别为 `local/generated/export/windows-x64/San9R.exe`、`linux-x64/San9R.x86_64`、`macos-arm64/San9R.zip` 与 `android-arm64/San9R.apk`，macOS ZIP 内为 `San9R.app`，主程序名也为 `San9R`；日志保存在对应目录。Windows／Linux 是 x64；macOS 模板仅支持 Apple Silicon ARM64，不包含 Intel，最低系统版本按 [.NET 10 要求](https://learn.microsoft.com/en-us/dotnet/core/install/macos)设为 macOS 14。macOS ZIP 包含完整 `.app`，采用 ad-hoc 签名，不进行 Apple Developer ID 签名或公证。Android 只导出 `arm64-v8a`，固定横屏并使用安全区。项目启用 ETC2 ASTC 纹理导入，满足 Godot 的 ARM64 导出检查。
 
 Windows／Linux 仅将 PCK 嵌入可执行文件。`.NET` 发布产物分别放在主程序旁的 `data_San9.Client.Godot_windows_x86_64/` 和 `data_San9.Client.Godot_linuxbsd_x86_64/`。分发和更新时保留同版本的完整目录，包含原生运行库与词典。macOS 保留 `San9R.app/Contents/Resources/data_San9.Client.Godot_macos_arm64/`。发行包根目录附带 [C# 模组示例](../samples/mods/README.md)，可直接使用这些 DLL 编译。
 

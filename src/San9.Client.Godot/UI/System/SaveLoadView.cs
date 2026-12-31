@@ -156,12 +156,13 @@ public partial class SaveLoadView : ModalView
         var label = new Label { Text = title, Position = position, Size = size, ClipText = true,
             VerticalAlignment = VerticalAlignment.Center, MouseFilter = MouseFilterEnum.Ignore };
         (parent ?? this).AddChild(label);
-        _text.Apply(label, new(fontSize, color ?? Colors.White, GameTextEffect.Outline, Colors.Black)); return label;
+        _text.Apply(label, new(fontSize >= 24 ? MobileUi.Font(fontSize) : fontSize, color ?? Colors.White, GameTextEffect.Outline, Colors.Black)); return label;
     }
     private SaveLoadButton Button(string skin, string title, Vector2 at, Vector2 size, Action action, int fontSize = 16)
     {
         var button = new SaveLoadButton { Textures = Textures, Skin = skin, Title = title, Position = at, Size = size,
-            FontSize = fontSize, TextColor = skin == "page" ? new("f0b0f0") : Colors.White };
+            FontSize = fontSize >= 24 ? MobileUi.Font(fontSize) : fontSize,
+            TextColor = skin == "page" ? new("f0b0f0") : Colors.White };
         button.Pressed += action; AddChild(button); return button;
     }
     public override void _Draw()

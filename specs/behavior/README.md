@@ -114,3 +114,5 @@
 - [BEH-UI-0009：PK设定](BEH-UI-0009-pk-settings.md)
 - [BEH-UI-0010：世界事件演出](BEH-UI-0010-world-event-presentation.md)
 - [BEH-UI-0011：新游戏创建与开局设定](BEH-UI-0011-new-game.md)
+- [BEH-MOBILE-0001：Android 横屏离线图鉴与资源导入](BEH-MOBILE-0001-android-offline-atlas.md)
+- [BEH-MOBILE-0002：Android 完整游戏内容导入与启动](BEH-MOBILE-0002-android-full-game-content.md)

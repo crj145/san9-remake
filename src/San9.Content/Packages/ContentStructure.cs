@@ -9,7 +9,7 @@ namespace San9.Content.Packages;
 /// <summary>Validates reference nullability, including collection elements not checked by System.Text.Json.</summary>
 public static class ContentStructure
 {
-    private static readonly ConcurrentDictionary<Type, (PropertyInfo Property, NullabilityInfo Nullability)[]> Properties = new();
+    private static readonly ConcurrentDictionary<Type, (PropertyInfo Property, NullabilityInfo Nullability, bool AllowsNull)[]> Properties = new();
 
     public static void Validate(object value)
     {
@@ -31,12 +31,17 @@ public static class ContentStructure
         return text.ToString();
     }
 
-    private static void Visit(object? value, NullabilityInfo? contract, List<PathPart> path, HashSet<object> visited)
+    private static void Visit(object? value, NullabilityInfo? contract, List<PathPart> path, HashSet<object> visited,
+        bool allowsNull = false, PropertyInfo? sourceProperty = null)
     {
         if (value is null)
         {
-            if (contract?.ReadState != NullabilityState.Nullable)
-                throw new InvalidDataException($"Null content value at {DescribePath(path)}.");
+            if (contract?.ReadState != NullabilityState.Nullable && !allowsNull)
+            {
+                string owner = sourceProperty is null ? ""
+                    : $" ({sourceProperty.DeclaringType?.FullName}.{sourceProperty.Name})";
+                throw new InvalidDataException($"Null content value at {DescribePath(path)}{owner}.");
+            }
             return;
         }
         var type = value.GetType();
@@ -68,18 +73,44 @@ public static class ContentStructure
             }
             return;
         }
-        foreach (var (property, nullability) in Properties.GetOrAdd(type, static type =>
+        foreach (var (property, nullability, propertyAllowsNull) in Properties.GetOrAdd(type, static type =>
         {
             var context = new NullabilityInfoContext();
             return type.GetProperties(BindingFlags.Instance | BindingFlags.Public)
                 .Where(p => p.GetMethod is not null && p.GetIndexParameters().Length == 0 &&
                     p.GetCustomAttribute<JsonIgnoreAttribute>()?.Condition != JsonIgnoreCondition.Always)
-                .Select(p => (p, context.Create(p))).ToArray();
+                .Select(p =>
+                {
+                    NullabilityInfo info = context.Create(p);
+                    return (p, info, AllowsNull(p, info));
+                }).ToArray();
         }))
         {
             path.Add(new(Property: property.Name));
-            Visit(property.GetValue(value), nullability, path, visited);
+            Visit(property.GetValue(value), nullability, path, visited, propertyAllowsNull, property);
             path.RemoveAt(path.Count - 1);
         }
+    }
+
+    private static bool AllowsNull(PropertyInfo property, NullabilityInfo nullability)
+    {
+        if (nullability.ReadState == NullabilityState.Nullable) return true;
+        bool annotated = false;
+        foreach (CustomAttributeData attribute in property.GetCustomAttributesData())
+        {
+            if (attribute.AttributeType.FullName != "System.Runtime.CompilerServices.NullableAttribute") continue;
+            annotated = true;
+            foreach (CustomAttributeTypedArgument argument in attribute.ConstructorArguments)
+            {
+                if (argument.Value is byte flag) return (flag & 2) != 0;
+                if (argument.Value is not IEnumerable flags) continue;
+                foreach (object? item in flags)
+                {
+                    object? value = item is CustomAttributeTypedArgument typed ? typed.Value : item;
+                    if (value is byte sequenceFlag) return (sequenceFlag & 2) != 0;
+                }
+            }
+        }
+        return annotated;
     }
 }

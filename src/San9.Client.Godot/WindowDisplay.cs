@@ -18,7 +18,15 @@ internal sealed class WindowDisplay : IDisposable
         _size = window.Size;
     }
 
-    private bool IsDesktop => DisplayServer.GetName() != "headless" && !_window.IsEmbedded();
+    private bool IsDesktop
+    {
+        get
+        {
+            string name = DisplayServer.GetName();
+            return name != "headless" && name != "Android" && name != "iOS" && name != "Web" &&
+                !_window.IsEmbedded();
+        }
+    }
 
     public WindowPlacement? Capture()
     {

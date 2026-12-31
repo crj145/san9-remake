@@ -20,6 +20,7 @@ public sealed record ClientOptions(string? PackageRoot, int? CenterX, int? Cente
     public bool RuntimeSmoke { get; init; }
     public bool InformationSmoke { get; init; }
     public bool TextSmoke { get; init; }
+    public bool MobileAtlas { get; init; }
     public bool RequiresWorldVerification => PatrolSmoke || MapSmoke || UiSmoke || RuntimeSmoke || InformationSmoke || Screenshot is not null;
     public bool SkipStartupPresentation { get; init; }
     public bool ShowStartupNotices => !SkipStartupPresentation && !OfficerEditor && !SharedDataEditor && !ScenarioEditor && !MapEditor &&
@@ -74,7 +75,8 @@ public sealed record ClientOptions(string? PackageRoot, int? CenterX, int? Cente
             PatrolSmoke = args.Contains("--patrol-smoke"),
             RuntimeSmoke = args.Contains("--runtime-smoke"),
             InformationSmoke = args.Contains("--information-smoke"),
-            TextSmoke = args.Contains("--text-smoke")
+            TextSmoke = args.Contains("--text-smoke"),
+            MobileAtlas = args.Contains("--mobile-atlas")
         };
         if (options.NoMods && options.ModProfile is not null)
             throw new ArgumentException("--no-mods 和 --mod-profile 不能一起使用。");
@@ -90,6 +92,10 @@ public sealed record ClientOptions(string? PackageRoot, int? CenterX, int? Cente
             throw new ArgumentException("Specify either --scenario or --content-package.");
         if (options.TextSmoke && options.RequiresWorldVerification)
             throw new ArgumentException("Text verification runs separately from world verification and map screenshots.");
+        if (options.MobileAtlas && (options.PackageRoot is not null || options.ScenarioId is not null ||
+            options.OfficerEditor || options.SharedDataEditor || options.ScenarioEditor || options.MapEditor ||
+            options.RequiresWorldVerification || options.TextSmoke))
+            throw new ArgumentException("--mobile-atlas 独立于内容包、编辑器与验证模式。");
         return options;
     }
 }

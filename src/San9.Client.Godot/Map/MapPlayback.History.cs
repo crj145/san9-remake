@@ -39,7 +39,7 @@ internal sealed partial class MapPlayback
     private UnitVisualState? HistoryState(int id, double time)
     {
         if (time >= _motionStart) return _stateSampler(id, time - _motionStart);
-        foreach (var segment in _history.Reverse())
+        foreach (var segment in Enumerable.Reverse(_history))
             if (time >= segment.Start) return segment.Sample(id, Math.Min(time, segment.End) - segment.Start);
         return _history.Length > 0 ? _history[0].Sample(id, -MapMovementCadence.StepMilliseconds) : _stateSampler(id, time - _motionStart);
     }
@@ -48,7 +48,7 @@ internal sealed partial class MapPlayback
         if (time >= _motionStart)
             return _visualStart + (Day is null ? time - _motionStart :
                 Day.VisualElapsed * 1000 - Day.VisualAge(time - _motionStart));
-        foreach (var segment in _history.Reverse())
+        foreach (var segment in Enumerable.Reverse(_history))
             if (time >= segment.Start)
                 return segment.VisualStart + (segment.Day is null ? time - segment.Start :
                     segment.Day.VisualElapsed * 1000 - segment.Day.VisualAge(time - segment.Start));
